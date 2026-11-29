@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CBT ATPH | SMK Pertanian At-Taufiq</title>
+  <title>Portal Ujian Siswa ATPH | SMK Pertanian At-Taufiq</title>
   <style>
     :root {
       --bg: #f6f8f4;
@@ -44,18 +44,7 @@
       color: #14532d;
     }
     .badge-net.offline { background: #fee2e2; color: #7f1d1d; }
-    .container { max-width: 1040px; margin: 20px auto; padding: 0 16px 40px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-    .tab-btn {
-      padding: 9px 14px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .container { max-width: 960px; margin: 20px auto; padding: 0 16px 40px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -73,6 +62,7 @@
       font-size: 0.95rem;
       background: #fff;
     }
+    input[readonly] { background: #f1f5f9; color: #334155; }
     textarea { min-height: 76px; resize: vertical; }
     button.btn {
       padding: 9px 14px;
@@ -106,8 +96,8 @@
 <body>
   <header>
     <div>
-      <h1>CBT ATPH — SMK PERTANIAN AT-TAUFIQ</h1>
-      <small>Jurusan Agribisnis Tanaman Pangan dan Hortikultura (ATPH)</small>
+      <h1>PORTAL UJIAN SISWA ATPH — SMK PERTANIAN AT-TAUFIQ</h1>
+      <small>Agribisnis Tanaman Pangan dan Hortikultura (ATPH)</small>
     </div>
     <div style="display:flex;align-items:center;gap:10px;">
       <span id="netBadge" class="badge-net">Online</span>
@@ -118,27 +108,21 @@
   <div class="container">
     <div id="statusBanner" class="alert hidden"></div>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="siswa" onclick="pindahTab('siswa')">Portal Ujian Siswa ATPH</button>
-      <button class="tab-btn" data-tab="guru" onclick="pindahTab('guru')">Dashboard Guru / Operator</button>
-      <button class="tab-btn" data-tab="api" onclick="pindahTab('api')">Pengaturan Apps Script</button>
-    </div>
-
-    <!-- TAB SISWA -->
-    <section id="tab-siswa" class="card">
+    <section class="card">
       <h2>Masuk Ujian ATPH</h2>
       <div class="grid-2">
         <div>
           <label>NIS Siswa</label>
-          <input id="siswaNis" placeholder="Contoh: 202612001" />
+          <input id="siswaNis" placeholder="Contoh: 202612001" oninput="validasiNisOtomatis()" onblur="validasiNisKeServer()" />
+          <small id="statusValidasiNis" style="display:block;margin-top:4px;color:var(--muted);">Ketik NIS untuk validasi otomatis data siswa ATPH.</small>
         </div>
         <div>
-          <label>Nama Lengkap</label>
-          <input id="siswaNama" placeholder="Nama lengkap peserta" />
+          <label>Nama Lengkap (Otomatis dari Data Siswa)</label>
+          <input id="siswaNama" placeholder="Terisi otomatis saat NIS valid" readonly />
         </div>
         <div>
-          <label>Kelas ATPH</label>
-          <input id="siswaKelas" value="XII ATPH 1" />
+          <label>Kelas ATPH (Otomatis dari Data Siswa)</label>
+          <input id="siswaKelas" value="" placeholder="Terisi otomatis saat NIS valid" readonly />
         </div>
         <div>
           <label>Mata Pelajaran ATPH</label>
@@ -146,7 +130,7 @@
         </div>
         <div>
           <label>Token Ujian</label>
-          <input id="inputToken" placeholder="Masukkan token aktif (mis. ATPH2026)" />
+          <input id="inputToken" placeholder="Masukkan token dari pengawas" />
         </div>
       </div>
       <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
@@ -187,97 +171,10 @@
         </table>
       </div>
     </section>
-
-    <!-- TAB GURU / OPERATOR -->
-    <section id="tab-guru" class="card hidden">
-      <h2>Dashboard Guru & Operator ATPH</h2>
-
-      <div class="soal-box">
-        <h3>1. Tambah / Update Mata Pelajaran ATPH</h3>
-        <div class="grid-2">
-          <div><label>ID Mapel</label><input id="mpId" placeholder="MP-ATPH-03" /></div>
-          <div><label>Nama Mata Pelajaran</label><input id="mpNama" placeholder="Budidaya Tanaman Sayuran" /></div>
-          <div><label>Kelas</label><input id="mpKelas" value="XII ATPH 1" /></div>
-          <div><label>Durasi (Menit)</label><input id="mpDurasi" type="number" value="45" /></div>
-          <div><label>Token Ujian</label><input id="mpToken" value="ATPH2026" /></div>
-          <div>
-            <label>Status</label>
-            <select id="mpStatus">
-              <option value="aktif">aktif</option>
-              <option value="nonaktif">nonaktif</option>
-            </select>
-          </div>
-        </div>
-        <button class="btn" style="margin-top:10px;" onclick="simpanMapel()">Simpan Mata Pelajaran</button>
-      </div>
-
-      <div class="soal-box">
-        <h3>2. Tambah Butir Soal (Pilihan Ganda / Esai)</h3>
-        <div class="grid-2">
-          <div><label>ID Soal</label><input id="soalId" placeholder="SOAL-ATPH-01" /></div>
-          <div><label>ID Mapel Target</label><select id="soalMapelId"></select></div>
-          <div>
-            <label>Tipe Soal</label>
-            <select id="soalTipe" onchange="toggleOpsiSoal()">
-              <option value="pg">Pilihan Ganda (pg)</option>
-              <option value="esai">Esai (esai)</option>
-            </select>
-          </div>
-          <div><label>Bobot Nilai</label><input id="soalBobot" type="number" step="0.5" value="20" /></div>
-        </div>
-        <div style="margin-top:10px;">
-          <label>Pertanyaan</label>
-          <textarea id="soalTanya" placeholder="Tuliskan butir soal ATPH..."></textarea>
-        </div>
-        <div id="blokOpsiPG" class="grid-2" style="margin-top:10px;">
-          <div><label>Opsi A</label><input id="opsiA" /></div>
-          <div><label>Opsi B</label><input id="opsiB" /></div>
-          <div><label>Opsi C</label><input id="opsiC" /></div>
-          <div><label>Opsi D</label><input id="opsiD" /></div>
-        </div>
-        <div class="grid-2" style="margin-top:10px;">
-          <div><label>Kunci Jawaban (A/B/C/D untuk PG, atau Pedoman Esai)</label><input id="soalKunci" /></div>
-          <div><label>Pembahasan</label><input id="soalBahas" /></div>
-        </div>
-        <button class="btn" style="margin-top:10px;" onclick="simpanSoal()">Simpan Butir Soal</button>
-      </div>
-
-      <div class="soal-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <h3 style="margin:0;">3. Rekap Nilai Siswa ATPH</h3>
-          <button class="btn secondary" onclick="muatUlangData('operator')">Refresh Rekap dari Sheets</button>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th>NIS</th>
-              <th>Nama Siswa</th>
-              <th>Kelas</th>
-              <th>Mapel</th>
-              <th>Skor PG</th>
-              <th>Skor Esai</th>
-              <th>Nilai Akhir</th>
-              <th>Pelanggaran Tab</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="tabelRekapGuru"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB PENGATURAN API -->
-    <section id="tab-api" class="card hidden">
-      <h2>Pengaturan Endpoint Google Apps Script</h2>
-      <label>Web App URL</label>
-      <input id="inputApiUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
-      <div style="margin-top:12px;display:flex;gap:10px;">
-        <button class="btn" onclick="simpanApiUrl()">Simpan & Sinkronkan</button>
-      </div>
-    </section>
   </div>
 
   <script>
+    // TEMPELKAN URL WEB APP APPS SCRIPT ANDA DI BAWAH INI AGAR SISWA LANGSUNG TERHUBUNG:
     const DEFAULT_API_URL = "GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT";
     const API_STORAGE_KEY = "cbt_atph_api_url";
     const PENDING_KEY = "cbt_atph_pending_queue";
@@ -286,7 +183,8 @@
     let state = {
       mapelList: [],
       soalList: [],
-      rekapList: [],
+      siswaList: [],
+      siswaTervalidasi: null,
       ujianAktif: null,
       jawaban: {},
       pelanggaranTab: 0,
@@ -294,6 +192,12 @@
     };
 
     function getApiUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const urlParam = params.get("api");
+      if (urlParam && urlParam.startsWith("http")) {
+        localStorage.setItem(API_STORAGE_KEY, urlParam.trim());
+        return urlParam.trim();
+      }
       const saved = localStorage.getItem(API_STORAGE_KEY);
       if (saved && saved.startsWith("http")) return saved.trim();
       return DEFAULT_API_URL.startsWith("http") ? DEFAULT_API_URL.trim() : "";
@@ -306,71 +210,41 @@
       el.classList.remove("hidden");
     }
 
-    function pindahTab(tabName) {
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
-      ["siswa", "guru", "api"].forEach(t => {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tabName);
-      });
-      if (tabName === "guru") muatUlangData("operator");
-    }
-
-    function toggleOpsiSoal() {
-      const tipe = document.getElementById("soalTipe").value;
-      document.getElementById("blokOpsiPG").classList.toggle("hidden", tipe !== "pg");
-    }
-
-    function simpanApiUrl() {
-      const val = document.getElementById("inputApiUrl").value.trim();
-      if (!val.startsWith("http")) {
-        showBanner("err", "Masukkan Web App URL yang diawali https://");
-        return;
-      }
-      localStorage.setItem(API_STORAGE_KEY, val);
-      showBanner("ok", "Web App URL tersimpan. Memuat data dari Google Sheets...");
-      muatUlangData("operator");
-    }
-
-    async function muatUlangData(role = "siswa") {
+    async function muatUlangData() {
       const apiUrl = getApiUrl();
       if (!apiUrl) {
-        showBanner("warn", "Web App URL belum diatur. Buka tab Pengaturan Apps Script untuk menghubungkan ke Google Sheets.");
+        showBanner("warn", "Server ujian belum terhubung. Gunakan tautan ujian resmi dari guru atau isi DEFAULT_API_URL pada index.html.");
         return;
       }
 
       try {
-        const res = await fetch(`${apiUrl}?action=all&role=${encodeURIComponent(role)}`);
+        const res = await fetch(`${apiUrl}?action=all&role=siswa`);
         const json = await res.json();
         if (json.status !== "ok") throw new Error(json.message || "Gagal memuat data");
 
         state.mapelList = json.data.mata_pelajaran || [];
         state.soalList = json.data.bank_soal || [];
-        state.rekapList = json.data.rekap_nilai || [];
+        state.siswaList = json.data.data_siswa || [];
 
         renderDropdownMapel();
-        renderRekapGuru();
-        showBanner("ok", "Data ATPH berhasil disinkronkan dengan Google Sheets.");
+        validasiNisOtomatis();
+        showBanner("ok", "Data mata pelajaran dan soal ATPH siap.");
       } catch (err) {
-        showBanner("err", "Gagal sinkronisasi: " + err.message);
+        showBanner("err", "Gagal memuat data ujian: " + err.message);
       }
     }
 
     function renderDropdownMapel() {
       const selectSiswa = document.getElementById("pilihMapelUjian");
-      const selectGuru = document.getElementById("soalMapelId");
-
       selectSiswa.innerHTML = state.mapelList
         .filter(m => String(m.status).toLowerCase() === "aktif")
         .map(m => `<option value="${m.id_mapel}">${m.id_mapel} — ${m.nama_mapel} (${m.durasi_menit} mnt)</option>`)
         .join("") || `<option value="">Belum ada mapel aktif</option>`;
-
-      selectGuru.innerHTML = state.mapelList
-        .map(m => `<option value="${m.id_mapel}">${m.id_mapel} — ${m.nama_mapel}</option>`)
-        .join("") || `<option value="">Tambah mapel dulu</option>`;
     }
 
     async function postAction(action, data) {
       const apiUrl = getApiUrl();
-      if (!apiUrl) throw new Error("Web App URL belum dikonfigurasi");
+      if (!apiUrl) throw new Error("Server ujian belum dikonfigurasi");
 
       const res = await fetch(apiUrl, {
         method: "POST",
@@ -382,68 +256,85 @@
       return json;
     }
 
-    async function simpanMapel() {
-      try {
-        const payload = {
-          id_mapel: document.getElementById("mpId").value.trim(),
-          nama_mapel: document.getElementById("mpNama").value.trim(),
-          jurusan: "ATPH",
-          kelas: document.getElementById("mpKelas").value.trim() || "XII ATPH 1",
-          durasi_menit: Number(document.getElementById("mpDurasi").value) || 45,
-          token_ujian: document.getElementById("mpToken").value.trim().toUpperCase(),
-          status: document.getElementById("mpStatus").value
-        };
-        await postAction("save_mapel", payload);
-        showBanner("ok", "Mata pelajaran ATPH berhasil disimpan.");
-        await muatUlangData("operator");
-      } catch (err) {
-        showBanner("err", err.message);
-      }
+    function setStatusNis(tipe, pesan) {
+      const el = document.getElementById("statusValidasiNis");
+      if (!el) return;
+      el.textContent = pesan;
+      el.style.color = tipe === "ok" ? "var(--ok)" : (tipe === "err" ? "var(--danger)" : "var(--muted)");
     }
 
-    async function simpanSoal() {
-      try {
-        const tipe = document.getElementById("soalTipe").value;
-        const payload = {
-          id_soal: document.getElementById("soalId").value.trim(),
-          id_mapel: document.getElementById("soalMapelId").value.trim(),
-          tipe_soal: tipe,
-          pertanyaan: document.getElementById("soalTanya").value.trim(),
-          opsi_a: tipe === "pg" ? document.getElementById("opsiA").value.trim() : "",
-          opsi_b: tipe === "pg" ? document.getElementById("opsiB").value.trim() : "",
-          opsi_c: tipe === "pg" ? document.getElementById("opsiC").value.trim() : "",
-          opsi_d: tipe === "pg" ? document.getElementById("opsiD").value.trim() : "",
-          kunci_jawaban: document.getElementById("soalKunci").value.trim(),
-          bobot: Number(document.getElementById("soalBobot").value) || 20,
-          pembahasan: document.getElementById("soalBahas").value.trim()
-        };
-        await postAction("save_soal", payload);
-        showBanner("ok", "Butir soal berhasil disimpan ke bank soal.");
-        await muatUlangData("operator");
-      } catch (err) {
-        showBanner("err", err.message);
+    function validasiNisOtomatis() {
+      const nisInput = document.getElementById("siswaNis").value.trim();
+      const namaEl = document.getElementById("siswaNama");
+      const kelasEl = document.getElementById("siswaKelas");
+
+      state.siswaTervalidasi = null;
+      if (!nisInput) {
+        namaEl.value = "";
+        kelasEl.value = "";
+        setStatusNis("muted", "Ketik NIS untuk validasi otomatis data siswa ATPH.");
+        return null;
       }
+
+      const ditemukan = (state.siswaList || []).find(
+        s => String(s.nis || "").trim() === nisInput
+      );
+
+      if (!ditemukan) {
+        namaEl.value = "";
+        kelasEl.value = "";
+        setStatusNis("err", "NIS tidak ditemukan pada daftar siswa ATPH.");
+        return null;
+      }
+
+      const jurusan = String(ditemukan.jurusan || "ATPH").trim().toUpperCase();
+      const statusAktif = String(ditemukan.status || "aktif").trim().toLowerCase() === "aktif";
+      if (jurusan !== "ATPH" || !statusAktif) {
+        namaEl.value = "";
+        kelasEl.value = "";
+        setStatusNis("err", "NIS tidak aktif atau bukan jurusan ATPH.");
+        return null;
+      }
+
+      state.siswaTervalidasi = {
+        nis: String(ditemukan.nis).trim(),
+        nama_siswa: String(ditemukan.nama_siswa || "").trim(),
+        kelas: String(ditemukan.kelas || "").trim(),
+        jurusan,
+        status: "aktif"
+      };
+
+      namaEl.value = state.siswaTervalidasi.nama_siswa;
+      kelasEl.value = state.siswaTervalidasi.kelas;
+      setStatusNis("ok", `Tervalidasi: ${state.siswaTervalidasi.nama_siswa} (${state.siswaTervalidasi.kelas})`);
+      return state.siswaTervalidasi;
     }
 
-    function renderRekapGuru() {
-      const tbody = document.getElementById("tabelRekapGuru");
-      if (!state.rekapList.length) {
-        tbody.innerHTML = `<tr><td colspan="9">Belum ada data rekap nilai.</td></tr>`;
-        return;
+    async function validasiNisKeServer() {
+      const nisInput = document.getElementById("siswaNis").value.trim();
+      if (!nisInput) return null;
+
+      const lokal = validasiNisOtomatis();
+      if (lokal) return lokal;
+
+      const apiUrl = getApiUrl();
+      if (!apiUrl || !navigator.onLine) return null;
+
+      try {
+        const res = await fetch(`${apiUrl}?action=validate_siswa&nis=${encodeURIComponent(nisInput)}`);
+        const json = await res.json();
+        if (json.status !== "ok" || !json.data) {
+          setStatusNis("err", json.message || "NIS tidak valid.");
+          return null;
+        }
+        state.siswaTervalidasi = json.data;
+        document.getElementById("siswaNama").value = json.data.nama_siswa || "";
+        document.getElementById("siswaKelas").value = json.data.kelas || "";
+        setStatusNis("ok", `Tervalidasi: ${json.data.nama_siswa} (${json.data.kelas})`);
+        return json.data;
+      } catch (_) {
+        return null;
       }
-      tbody.innerHTML = state.rekapList.map(r => `
-        <tr>
-          <td>${r.nis}</td>
-          <td>${r.nama_siswa}</td>
-          <td>${r.kelas}</td>
-          <td>${r.id_mapel}</td>
-          <td>${r.skor_pg ?? 0}</td>
-          <td>${r.skor_esai ?? 0}</td>
-          <td><strong>${r.nilai_akhir ?? 0}</strong></td>
-          <td>${r.pelanggaran_tab ?? 0}</td>
-          <td><span class="pill ${r.status_nilai === "selesai" ? "ok" : "wait"}">${r.status_nilai || "selesai"}</span></td>
-        </tr>
-      `).join("");
     }
 
     function getDraftKey(nis, idMapel) {
@@ -466,17 +357,27 @@
       }));
     }
 
-    function mulaiUjian() {
+    async function mulaiUjian() {
       const nis = document.getElementById("siswaNis").value.trim();
-      const nama = document.getElementById("siswaNama").value.trim();
-      const kelas = document.getElementById("siswaKelas").value.trim() || "XII ATPH 1";
       const idMapel = document.getElementById("pilihMapelUjian").value;
       const tokenInput = document.getElementById("inputToken").value.trim().toUpperCase();
 
-      if (!nis || !nama || !idMapel) {
-        showBanner("err", "Lengkapi NIS, Nama Lengkap, dan pilih Mata Pelajaran ATPH.");
+      if (!nis || !idMapel) {
+        showBanner("err", "Lengkapi NIS Siswa dan pilih Mata Pelajaran ATPH.");
         return;
       }
+
+      let siswa = validasiNisOtomatis();
+      if (!siswa) {
+        siswa = await validasiNisKeServer();
+      }
+      if (!siswa) {
+        showBanner("err", "NIS tidak terdaftar atau tidak aktif pada data siswa ATPH.");
+        return;
+      }
+
+      const nama = siswa.nama_siswa;
+      const kelas = siswa.kelas || "XII ATPH 1";
 
       const mapel = state.mapelList.find(m => String(m.id_mapel) === String(idMapel));
       if (!mapel) {
@@ -514,7 +415,7 @@
 
       renderSoalSiswa();
       simpanDraft();
-      showBanner("ok", "Ujian dimulai. Jawaban tersimpan otomatis di perangkat.");
+      showBanner("ok", "NIS tervalidasi. Ujian dimulai dan jawaban tersimpan otomatis di perangkat.");
     }
 
     function renderSoalSiswa() {
@@ -650,7 +551,7 @@
       }
       simpanAntrean(sisa);
       if (!sisa.length) {
-        showBanner("ok", "Semua jawaban dalam antrean lokal berhasil dikirim ke Google Sheets.");
+        showBanner("ok", "Semua jawaban dalam antrean lokal berhasil dikirim ke server ujian.");
       }
     }
 
@@ -684,10 +585,8 @@
     window.addEventListener("offline", updateNetworkUI);
 
     window.addEventListener("load", () => {
-      const savedUrl = getApiUrl();
-      if (savedUrl) document.getElementById("inputApiUrl").value = savedUrl;
       updateNetworkUI();
-      muatUlangData("siswa");
+      muatUlangData();
       if (navigator.onLine) kirimUlangAntrean();
     });
   </script>

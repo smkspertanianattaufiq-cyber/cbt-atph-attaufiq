@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Ujian Siswa ATPH | SMK Pertanian At-Taufiq</title>
+  <style>
+    :root {
+      --bg: #f6f8f4;
+      --card: #ffffff;
+      --primary: #1b5e20;
+      --primary-light: #e8f5e9;
+      --accent: #2e7d32;
+      --text: #1c241d;
+      --muted: #5c6b5e;
+      --border: #d7e2d8;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header small { display: block; opacity: 0.9; font-size: 0.85rem; }
+    .badge-net {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #dcfce7;
+      color: #14532d;
+    }
+    .badge-net.offline { background: #fee2e2; color: #7f1d1d; }
+    .container { max-width: 960px; margin: 20px auto; padding: 0 16px 40px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input[readonly] { background: #f1f5f9; color: #334155; }
+    textarea { min-height: 76px; resize: vertical; }
+    button.btn {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn.secondary { background: #475569; }
+    button.btn.warn { background: var(--warn); }
+    .soal-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #fcfdfb; }
+    .opsi-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; margin-top: 6px; cursor: pointer; }
+    .opsi-item:hover { background: var(--primary-light); }
+    .opsi-item input { width: auto; }
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .pill.ok { background: var(--ok-bg); color: var(--ok); }
+    .pill.err { background: var(--danger-bg); color: var(--danger); }
+    .pill.wait { background: var(--warn-bg); color: var(--warn); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: var(--primary-light); }
+    .hidden { display: none; }
+    .alert { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; }
+    .alert.ok { background: var(--ok-bg); color: var(--ok); }
+    .alert.err { background: var(--danger-bg); color: var(--danger); }
+    .alert.warn { background: var(--warn-bg); color: var(--warn); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>PORTAL UJIAN SISWA ATPH — SMK PERTANIAN AT-TAUFIQ</h1>
+      <small>Agribisnis Tanaman Pangan dan Hortikultura (ATPH)</small>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span id="netBadge" class="badge-net">Online</span>
+      <button id="btnSyncQueue" class="btn warn hidden" onclick="kirimUlangAntrean()">Kirim Ulang (<span id="queueCount">0</span>)</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="statusBanner" class="alert hidden"></div>
+
+    <section class="card">
+      <h2>Masuk Ujian ATPH</h2>
+      <div class="grid-2">
+        <div>
+          <label>NIS Siswa</label>
+          <input id="siswaNis" placeholder="Contoh: 202612001" oninput="validasiNisOtomatis()" onblur="validasiNisKeServer()" />
+          <small id="statusValidasiNis" style="display:block;margin-top:4px;color:var(--muted);">Ketik NIS untuk validasi otomatis data siswa ATPH.</small>
+        </div>
+        <div>
+          <label>Nama Lengkap (Otomatis dari Data Siswa)</label>
+          <input id="siswaNama" placeholder="Terisi otomatis saat NIS valid" readonly />
+        </div>
+        <div>
+          <label>Kelas ATPH (Otomatis dari Data Siswa)</label>
+          <input id="siswaKelas" value="" placeholder="Terisi otomatis saat NIS valid" readonly />
+        </div>
+        <div>
+          <label>Mata Pelajaran ATPH</label>
+          <select id="pilihMapelUjian"></select>
+        </div>
+        <div>
+          <label>Token Ujian</label>
+          <input id="inputToken" placeholder="Masukkan token dari pengawas" />
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn" onclick="mulaiUjian()">Mulai Ujian</button>
+        <button class="btn secondary" onclick="muatUlangData()">Muat Ulang Mapel & Soal</button>
+      </div>
+
+      <div id="areaUjian" class="hidden" style="margin-top:20px;">
+        <hr />
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3 id="judulUjianAktif" style="margin:0;"></h3>
+            <small id="infoPesertaAktif" style="color:var(--muted);"></small>
+          </div>
+          <div>
+            <strong>Pelanggaran Tab: <span id="tabViolationCount">0</span></strong>
+          </div>
+        </div>
+        <div id="daftarSoalSiswa" style="margin-top:14px;"></div>
+        <button class="btn" onclick="submitUjianSiswa()">Kumpulkan Jawaban Ujian</button>
+      </div>
+
+      <div id="areaHasilSiswa" class="hidden" style="margin-top:20px;">
+        <h3>Ringkasan & Pencocokan Jawaban</h3>
+        <div id="ringkasanSkor"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Tipe</th>
+              <th>Jawaban Anda</th>
+              <th>Kunci / Pedoman</th>
+              <th>Status</th>
+              <th>Skor</th>
+            </tr>
+          </thead>
+          <tbody id="tabelRincianSiswa"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // TEMPELKAN URL WEB APP APPS SCRIPT ANDA DI BAWAH INI AGAR SISWA LANGSUNG TERHUBUNG:
+    const DEFAULT_API_URL = "GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT";
+    const API_STORAGE_KEY = "cbt_atph_api_url";
+    const PENDING_KEY = "cbt_atph_pending_queue";
+    const DRAFT_PREFIX = "cbt_atph_draft_";
+
+    let state = {
+      mapelList: [],
+      soalList: [],
+      siswaList: [],
+      siswaTervalidasi: null,
+      ujianAktif: null,
+      jawaban: {},
+      pelanggaranTab: 0,
+      idHasil: ""
+    };
+
+    function getApiUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const urlParam = params.get("api");
+      if (urlParam && urlParam.startsWith("http")) {
+        localStorage.setItem(API_STORAGE_KEY, urlParam.trim());
+        return urlParam.trim();
+      }
+      const saved = localStorage.getItem(API_STORAGE_KEY);
+      if (saved && saved.startsWith("http")) return saved.trim();
+      return DEFAULT_API_URL.startsWith("http") ? DEFAULT_API_URL.trim() : "";
+    }
+
+    function showBanner(type, msg) {
+      const el = document.getElementById("statusBanner");
+      el.className = "alert " + type;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    async function muatUlangData() {
+      const apiUrl = getApiUrl();
+      if (!apiUrl) {
+        showBanner("warn", "Server ujian belum terhubung. Gunakan tautan ujian resmi dari guru atau isi DEFAULT_API_URL pada index.html.");
+        return;
+      }
+
+      try {
+        const res = await fetch(`${apiUrl}?action=all&role=siswa`);
+        const json = await res.json();
+        if (json.status !== "ok") throw new Error(json.message || "Gagal memuat data");
+
+        state.mapelList = json.data.mata_pelajaran || [];
+        state.soalList = json.data.bank_soal || [];
+        state.siswaList = json.data.data_siswa || [];
+
+        renderDropdownMapel();
+        validasiNisOtomatis();
+        showBanner("ok", "Data mata pelajaran dan soal ATPH siap.");
+      } catch (err) {
+        showBanner("err", "Gagal memuat data ujian: " + err.message);
+      }
+    }
+
+    function renderDropdownMapel() {
+      const selectSiswa = document.getElementById("pilihMapelUjian");
+      selectSiswa.innerHTML = state.mapelList
+        .filter(m => String(m.status).toLowerCase() === "aktif")
+        .map(m => `<option value="${m.id_mapel}">${m.id_mapel} — ${m.nama_mapel} (${m.durasi_menit} mnt)</option>`)
+        .join("") || `<option value="">Belum ada mapel aktif</option>`;
+    }
+
+    async function postAction(action, data) {
+      const apiUrl = getApiUrl();
+      if (!apiUrl) throw new Error("Server ujian belum dikonfigurasi");
+
+      const res = await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, data })
+      });
+      const json = await res.json();
+      if (json.status !== "ok") throw new Error(json.message || "Operasi gagal");
+      return json;
+    }
+
+    function setStatusNis(tipe, pesan) {
+      const el = document.getElementById("statusValidasiNis");
+      if (!el) return;
+      el.textContent = pesan;
+      el.style.color = tipe === "ok" ? "var(--ok)" : (tipe === "err" ? "var(--danger)" : "var(--muted)");
+    }
+
+    function validasiNisOtomatis() {
+      const nisInput = document.getElementById("siswaNis").value.trim();
+      const namaEl = document.getElementById("siswaNama");
+      const kelasEl = document.getElementById("siswaKelas");
+
+      state.siswaTervalidasi = null;
+      if (!nisInput) {
+        namaEl.value = "";
+        kelasEl.value = "";
+        setStatusNis("muted", "Ketik NIS untuk validasi otomatis data siswa ATPH.");
+        return null;
+      }
+
+      const ditemukan = (state.siswaList || []).find(
+        s => String(s.nis || "").trim() === nisInput
+      );
+
+      if (!ditemukan) {
+        namaEl.value = "";
+        kelasEl.value = "";
+        setStatusNis("err", "NIS tidak ditemukan pada daftar siswa ATPH.");
+        return null;
+      }
+
+      const jurusan = String(ditemukan.jurusan || "ATPH").trim().toUpperCase();
+      const statusAktif = String(ditemukan.status || "aktif").trim().toLowerCase() === "aktif";
+      if (jurusan !== "ATPH" || !statusAktif) {
+        namaEl.value = "";
+        kelasEl.value = "";
+        setStatusNis("err", "NIS tidak aktif atau bukan jurusan ATPH.");
+        return null;
+      }
+
+      state.siswaTervalidasi = {
+        nis: String(ditemukan.nis).trim(),
+        nama_siswa: String(ditemukan.nama_siswa || "").trim(),
+        kelas: String(ditemukan.kelas || "").trim(),
+        jurusan,
+        status: "aktif"
+      };
+
+      namaEl.value = state.siswaTervalidasi.nama_siswa;
+      kelasEl.value = state.siswaTervalidasi.kelas;
+      setStatusNis("ok", `Tervalidasi: ${state.siswaTervalidasi.nama_siswa} (${state.siswaTervalidasi.kelas})`);
+      return state.siswaTervalidasi;
+    }
+
+    async function validasiNisKeServer() {
+      const nisInput = document.getElementById("siswaNis").value.trim();
+      if (!nisInput) return null;
+
+      const lokal = validasiNisOtomatis();
+      if (lokal) return lokal;
+
+      const apiUrl = getApiUrl();
+      if (!apiUrl || !navigator.onLine) return null;
+
+      try {
+        const res = await fetch(`${apiUrl}?action=validate_siswa&nis=${encodeURIComponent(nisInput)}`);
+        const json = await res.json();
+        if (json.status !== "ok" || !json.data) {
+          setStatusNis("err", json.message || "NIS tidak valid.");
+          return null;
+        }
+        state.siswaTervalidasi = json.data;
+        document.getElementById("siswaNama").value = json.data.nama_siswa || "";
+        document.getElementById("siswaKelas").value = json.data.kelas || "";
+        setStatusNis("ok", `Tervalidasi: ${json.data.nama_siswa} (${json.data.kelas})`);
+        return json.data;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function getDraftKey(nis, idMapel) {
+      return `${DRAFT_PREFIX}${nis}_${idMapel}`;
+    }
+
+    function simpanDraft() {
+      if (!state.ujianAktif) return;
+      const nis = document.getElementById("siswaNis").value.trim();
+      const idMapel = state.ujianAktif.id_mapel;
+      localStorage.setItem(getDraftKey(nis, idMapel), JSON.stringify({
+        id_hasil: state.idHasil,
+        nis,
+        nama_siswa: document.getElementById("siswaNama").value.trim(),
+        kelas: document.getElementById("siswaKelas").value.trim(),
+        id_mapel: idMapel,
+        jawaban_json: state.jawaban,
+        pelanggaran_tab: state.pelanggaranTab,
+        updated_at: new Date().toISOString()
+      }));
+    }
+
+    async function mulaiUjian() {
+      const nis = document.getElementById("siswaNis").value.trim();
+      const idMapel = document.getElementById("pilihMapelUjian").value;
+      const tokenInput = document.getElementById("inputToken").value.trim().toUpperCase();
+
+      if (!nis || !idMapel) {
+        showBanner("err", "Lengkapi NIS Siswa dan pilih Mata Pelajaran ATPH.");
+        return;
+      }
+
+      let siswa = validasiNisOtomatis();
+      if (!siswa) {
+        siswa = await validasiNisKeServer();
+      }
+      if (!siswa) {
+        showBanner("err", "NIS tidak terdaftar atau tidak aktif pada data siswa ATPH.");
+        return;
+      }
+
+      const nama = siswa.nama_siswa;
+      const kelas = siswa.kelas || "XII ATPH 1";
+
+      const mapel = state.mapelList.find(m => String(m.id_mapel) === String(idMapel));
+      if (!mapel) {
+        showBanner("err", "Mata pelajaran tidak ditemukan.");
+        return;
+      }
+
+      if (String(mapel.token_ujian || "").trim().toUpperCase() !== tokenInput) {
+        showBanner("err", "Token ujian tidak sesuai untuk mata pelajaran ini.");
+        return;
+      }
+
+      const soalMapel = state.soalList.filter(s => String(s.id_mapel) === String(idMapel));
+      if (!soalMapel.length) {
+        showBanner("warn", "Belum ada butir soal pada mata pelajaran ini.");
+        return;
+      }
+
+      const savedDraftRaw = localStorage.getItem(getDraftKey(nis, idMapel));
+      let savedDraft = null;
+      if (savedDraftRaw) {
+        try { savedDraft = JSON.parse(savedDraftRaw); } catch (_) {}
+      }
+
+      state.ujianAktif = { ...mapel, soal: soalMapel };
+      state.idHasil = (savedDraft && savedDraft.id_hasil) || `HASIL-${idMapel}-${nis}-${Date.now()}`;
+      state.jawaban = (savedDraft && savedDraft.jawaban_json) || {};
+      state.pelanggaranTab = (savedDraft && savedDraft.pelanggaran_tab) || 0;
+
+      document.getElementById("tabViolationCount").textContent = state.pelanggaranTab;
+      document.getElementById("judulUjianAktif").textContent = `${mapel.nama_mapel} (${mapel.id_mapel})`;
+      document.getElementById("infoPesertaAktif").textContent = `${nama} — NIS: ${nis} — ${kelas}`;
+      document.getElementById("areaHasilSiswa").classList.add("hidden");
+      document.getElementById("areaUjian").classList.remove("hidden");
+
+      renderSoalSiswa();
+      simpanDraft();
+      showBanner("ok", "NIS tervalidasi. Ujian dimulai dan jawaban tersimpan otomatis di perangkat.");
+    }
+
+    function renderSoalSiswa() {
+      const container = document.getElementById("daftarSoalSiswa");
+      container.innerHTML = state.ujianAktif.soal.map((s, idx) => {
+        const nilaiJawab = state.jawaban[s.id_soal] || "";
+        if (s.tipe_soal === "esai") {
+          return `
+            <div class="soal-box">
+              <div><strong>Soal ${idx + 1}</strong> <span class="pill wait">Esai (Bobot ${s.bobot})</span></div>
+              <p>${s.pertanyaan}</p>
+              <textarea oninput="catatJawaban('${s.id_soal}', this.value)" placeholder="Tuliskan jawaban uraian Anda...">${nilaiJawab}</textarea>
+            </div>
+          `;
+        }
+        const opsiArr = [
+          { key: "A", teks: s.opsi_a },
+          { key: "B", teks: s.opsi_b },
+          { key: "C", teks: s.opsi_c },
+          { key: "D", teks: s.opsi_d }
+        ].filter(o => o.teks !== undefined && o.teks !== "");
+
+        return `
+          <div class="soal-box">
+            <div><strong>Soal ${idx + 1}</strong> <span class="pill ok">Pilihan Ganda (Bobot ${s.bobot})</span></div>
+            <p>${s.pertanyaan}</p>
+            ${opsiArr.map(o => `
+              <label class="opsi-item">
+                <input type="radio" name="soal_${s.id_soal}" value="${o.key}" ${nilaiJawab === o.key ? "checked" : ""} onchange="catatJawaban('${s.id_soal}', '${o.key}')" />
+                <span><strong>${o.key}.</strong> ${o.teks}</span>
+              </label>
+            `).join("")}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function catatJawaban(idSoal, val) {
+      state.jawaban[idSoal] = val;
+      simpanDraft();
+    }
+
+    function ambilAntrean() {
+      try {
+        const q = JSON.parse(localStorage.getItem(PENDING_KEY) || "[]");
+        return Array.isArray(q) ? q : [];
+      } catch (_) { return []; }
+    }
+
+    function simpanAntrean(q) {
+      localStorage.setItem(PENDING_KEY, JSON.stringify(q));
+      updateNetworkUI();
+    }
+
+    function masukAntrean(payload) {
+      const q = ambilAntrean();
+      const idx = q.findIndex(item => item.id_hasil === payload.id_hasil);
+      if (idx > -1) q[idx] = payload;
+      else q.push(payload);
+      simpanAntrean(q);
+    }
+
+    async function submitUjianSiswa() {
+      if (!state.ujianAktif) return;
+      const nis = document.getElementById("siswaNis").value.trim();
+      const nama = document.getElementById("siswaNama").value.trim();
+      const kelas = document.getElementById("siswaKelas").value.trim() || "XII ATPH 1";
+      const idMapel = state.ujianAktif.id_mapel;
+
+      const payload = {
+        id_hasil: state.idHasil,
+        nis,
+        nama_siswa: nama,
+        kelas,
+        id_mapel: idMapel,
+        jawaban_json: state.jawaban,
+        pelanggaran_tab: state.pelanggaranTab,
+        waktu_submit: new Date().toISOString()
+      };
+
+      simpanDraft();
+
+      if (!navigator.onLine) {
+        masukAntrean(payload);
+        showBanner("warn", "Koneksi internet putus. Jawaban tersimpan di perangkat dan akan dikirim ulang otomatis saat online.");
+        return;
+      }
+
+      try {
+        const json = await postAction("submit_hasil", payload);
+        localStorage.removeItem(getDraftKey(nis, idMapel));
+        tampilkanHasilSiswa(json.data, json.rincian_jawaban || []);
+        showBanner("ok", "Jawaban berhasil dikumpulkan dan dinilai.");
+      } catch (err) {
+        masukAntrean(payload);
+        showBanner("warn", "Pengiriman tertunda karena gangguan jaringan. Jawaban masuk ke antrean kirim ulang.");
+      }
+    }
+
+    function tampilkanHasilSiswa(rekapData, rincian) {
+      document.getElementById("areaUjian").classList.add("hidden");
+      document.getElementById("areaHasilSiswa").classList.remove("hidden");
+      document.getElementById("ringkasanSkor").innerHTML = `
+        <p><strong>Skor PG:</strong> ${rekapData.skor_pg ?? 0} | <strong>Skor Esai:</strong> ${rekapData.skor_esai ?? 0} | <strong>Nilai Akhir:</strong> ${rekapData.nilai_akhir ?? 0}</p>
+      `;
+      document.getElementById("tabelRincianSiswa").innerHTML = rincian.map((item, idx) => {
+        const cls = item.status === "Benar" ? "ok" : (item.status === "Salah" ? "err" : "wait");
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${item.tipe_soal.toUpperCase()}</td>
+            <td>${item.jawaban_siswa}</td>
+            <td>${item.kunci_jawaban || "-"}</td>
+            <td><span class="pill ${cls}">${item.status}</span></td>
+            <td>${item.skor_diperoleh} / ${item.bobot_maksimal}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function kirimUlangAntrean() {
+      if (!navigator.onLine) return;
+      const q = ambilAntrean();
+      if (!q.length) return;
+      const sisa = [];
+      for (const item of q) {
+        try {
+          await postAction("submit_hasil", item);
+          localStorage.removeItem(getDraftKey(item.nis, item.id_mapel));
+        } catch (_) {
+          sisa.push(item);
+        }
+      }
+      simpanAntrean(sisa);
+      if (!sisa.length) {
+        showBanner("ok", "Semua jawaban dalam antrean lokal berhasil dikirim ke server ujian.");
+      }
+    }
+
+    function updateNetworkUI() {
+      const badge = document.getElementById("netBadge");
+      const btn = document.getElementById("btnSyncQueue");
+      const qCount = ambilAntrean().length;
+      if (navigator.onLine) {
+        badge.textContent = "Online";
+        badge.classList.remove("offline");
+      } else {
+        badge.textContent = "Offline (Cadangan Lokal Aktif)";
+        badge.classList.add("offline");
+      }
+      document.getElementById("queueCount").textContent = qCount;
+      btn.classList.toggle("hidden", qCount === 0);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && state.ujianAktif && !document.getElementById("areaUjian").classList.contains("hidden")) {
+        state.pelanggaranTab += 1;
+        document.getElementById("tabViolationCount").textContent = state.pelanggaranTab;
+        simpanDraft();
+      }
+    });
+
+    window.addEventListener("online", () => {
+      updateNetworkUI();
+      kirimUlangAntrean();
+    });
+    window.addEventListener("offline", updateNetworkUI);
+
+    window.addEventListener("load", () => {
+      updateNetworkUI();
+      muatUlangData();
+      if (navigator.onLine) kirimUlangAntrean();
+    });
+  </script>
+</body>
+</html>
