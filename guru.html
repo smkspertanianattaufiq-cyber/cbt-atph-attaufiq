@@ -3,427 +3,878 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portal Guru & Operator CBT ATPH | SMK Pertanian At-Taufiq</title>
+  <title>Portal Guru &amp; Pengawas CBT ATPH — SMK Pertanian At-Taufiq</title>
   <style>
     :root {
-      --bg: #f6f8f4;
+      --primary: #14532d;
+      --primary-dark: #0f3f22;
+      --primary-light: #dcfce7;
+      --skip: #d97706;
+      --skip-light: #fef3c7;
+      --bg: #f3f5f2;
       --card: #ffffff;
-      --primary: #1b5e20;
-      --primary-light: #e8f5e9;
-      --accent: #2e7d32;
-      --text: #1c241d;
-      --muted: #5c6b5e;
-      --border: #d7e2d8;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #d1d5db;
       --danger: #b91c1c;
       --danger-bg: #fef2f2;
-      --warn: #b45309;
-      --warn-bg: #fffbeb;
-      --ok: #15803d;
-      --ok-bg: #f0fdf4;
+      --danger-border: #fecaca;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
     header {
-      background: #144518;
-      color: #fff;
-      padding: 14px 20px;
+      background: var(--primary);
+      color: #ffffff;
+      padding: 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+    }
+
+    .header-inner {
+      max-width: 1140px;
+      margin: 0 auto;
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    header h1 { margin: 0; font-size: 1.15rem; }
-    header small { display: block; opacity: 0.9; font-size: 0.85rem; }
-    .container { max-width: 1060px; margin: 20px auto; padding: 0 16px 40px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-    .tab-btn {
-      padding: 9px 14px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      border-radius: 8px;
-      cursor: pointer;
+
+    .header-inner h1 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+    .header-inner p { margin: 2px 0 0; font-size: 0.78rem; opacity: 0.9; }
+
+    .container {
+      max-width: 1140px;
+      margin: 18px auto 48px;
+      padding: 0 14px;
+    }
+
+    .banner {
+      padding: 11px 14px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
       font-weight: 600;
+      border: 1px solid;
     }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 16px;
+
+    .banner-error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger-border);
     }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
-    input, select, textarea {
-      width: 100%;
-      padding: 9px 11px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      background: #fff;
+
+    .banner-ok {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #a7f3d0;
     }
-    input[readonly] { background: #f1f5f9; }
-    textarea { min-height: 76px; resize: vertical; }
-    button.btn {
-      padding: 9px 14px;
+
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    button {
       border: none;
       border-radius: 8px;
-      background: var(--accent);
-      color: #fff;
-      font-weight: 600;
+      padding: 9px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
       cursor: pointer;
     }
-    button.btn.secondary { background: #475569; }
-    button.btn.danger { background: var(--danger); }
-    .soal-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; background: #fcfdfb; }
-    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
-    .pill.ok { background: var(--ok-bg); color: var(--ok); }
-    .pill.wait { background: var(--warn-bg); color: var(--warn); }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
-    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
-    th { background: var(--primary-light); }
-    .hidden { display: none; }
-    .alert { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; }
-    .alert.ok { background: var(--ok-bg); color: var(--ok); }
-    .alert.err { background: var(--danger-bg); color: var(--danger); }
-    .alert.warn { background: var(--warn-bg); color: var(--warn); }
-    .login-wrap { max-width: 440px; margin: 40px auto; }
+
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-outline { background: #ffffff; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-skip { background: var(--skip-light); color: #92400e; border: 1.5px solid #f59e0b; }
+    .btn-dark { background: #334155; color: #ffffff; }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      margin-bottom: 16px;
+    }
+
+    .card h2, .card h3 { margin-top: 0; color: var(--primary-dark); }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #1f2937;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    input[readonly] { background: #f8fafc; font-family: monospace; font-size: 0.82rem; }
+
+    .filter-panel {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 13px;
+      margin-bottom: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      border-radius: 10px;
+      padding: 10px 13px;
+      border: 1px solid;
+    }
+
+    .stat-box span { font-size: 0.73rem; font-weight: 700; display: block; }
+    .stat-box strong { font-size: 1.25rem; display: block; margin-top: 2px; }
+
+    .st-green { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .st-blue { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    .st-yellow { background: #fefce8; border-color: #fde047; color: #854d0e; }
+    .st-red { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .st-slate { background: #f8fafc; border-color: #cbd5e1; color: #1e293b; }
+
+    .subtab-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid #e5e7eb;
+      padding-bottom: 9px;
+      margin-bottom: 14px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+    }
+
+    th { background: #f3f5f2; font-weight: 700; }
+    .hidden { display: none !important; }
+    hr { border: none; border-top: 1px solid #e5e7eb; margin: 18px 0; }
   </style>
 </head>
 <body>
-  <header>
+
+<header>
+  <div class="header-inner">
     <div>
-      <h1>PORTAL GURU & OPERATOR CBT ATPH</h1>
-      <small>SMK Pertanian At-Taufiq — Manajemen Mapel, Bank Soal, Rekap Nilai & Apps Script</small>
+      <h1>PORTAL GURU &amp; PENGAWAS CBT ATPH</h1>
+      <p>SMK Pertanian At-Taufiq — Rekap Nilai Siswa, Filter Kelas/Sesi, Kontrol Token &amp; Apps Script</p>
     </div>
-    <button id="btnLogoutGuru" class="btn danger hidden" onclick="logoutGuru()">Keluar Guru</button>
-  </header>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button type="button" id="btnLockPortal" class="btn-danger hidden" style="padding:7px 12px; font-size:0.78rem;" onclick="logoutGuru()">Kunci Portal</button>
+      <a href="index.html" style="text-decoration:none;"><button type="button" class="btn-outline" style="background:#ffffff; padding:7px 12px; font-size:0.78rem;">Buka Portal Siswa</button></a>
+    </div>
+  </div>
+</header>
 
-  <div class="container">
-    <div id="statusBanner" class="alert hidden"></div>
+<div class="container">
+  <div id="statusBanner" class="banner hidden"></div>
 
-    <!-- GERBANG LOGIN KHUSUS GURU -->
-    <section id="panelLoginGuru" class="card login-wrap">
-      <h2>Login Guru / Operator</h2>
-      <p style="color:var(--muted);font-size:0.9rem;">Halaman ini khusus guru & operator ATPH. Siswa hanya mengakses portal ujian utama.</p>
-      <div style="margin-bottom:12px;">
-        <label>Kode Akses Guru / PIN Operator</label>
-        <input id="inputPinGuru" type="password" placeholder="Masukkan PIN Guru (default: ATPHGURU26)" onkeydown="if(event.key==='Enter') loginGuru()" />
-      </div>
-      <button class="btn" style="width:100%;" onclick="loginGuru()">Masuk Dashboard Guru</button>
-    </section>
+  <!-- GERBANG LOGIN PIN GURU / PENGAWAS -->
+  <section id="authCard" class="card" style="max-width: 460px; margin: 24px auto;">
+    <h2>Masuk Dashboard Guru &amp; Pengawas</h2>
+    <p style="font-size:0.84rem; color:#4b5563; margin-top:0;">
+      Halaman ini khusus untuk guru, pengawas ruang, dan operator ujian. Masukkan PIN resmi untuk mengakses rekap nilai dan token ujian.
+    </p>
+    <div style="margin-bottom:13px;">
+      <label for="guruPinInput">PIN Guru / Pengawas</label>
+      <input type="password" id="guruPinInput" placeholder="Masukkan PIN (default: ATPH2026)" onkeydown="if(event.key==='Enter') loginGuru()" />
+    </div>
+    <button type="button" class="btn-primary" style="width:100%;" onclick="loginGuru()">Masuk ke Dashboard</button>
+  </section>
 
-    <!-- KONTEN UTAMA GURU -->
-    <div id="kontenGuru" class="hidden">
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="dashboard" onclick="pindahTab('dashboard')">Dashboard Guru / Operator</button>
-        <button class="tab-btn" data-tab="api" onclick="pindahTab('api')">Pengaturan Apps Script & Tautan Siswa</button>
-      </div>
+  <!-- AREA UTAMA SETELAH TERVERIFIKASI -->
+  <div id="mainPortalArea" class="hidden">
+    <div class="tab-bar">
+      <button type="button" id="btnMainDash" class="btn-primary" onclick="switchMainTab('dash')">Dashboard Pengawas &amp; Rekap Nilai</button>
+      <button type="button" id="btnMainSetup" class="btn-outline" onclick="switchMainTab('setup')">Pengaturan Apps Script &amp; Tautan Siswa</button>
+    </div>
 
-      <section id="tab-dashboard" class="card">
-        <div class="soal-box">
-          <h3>1. Tambah / Update Mata Pelajaran ATPH</h3>
-          <div class="grid-2">
-            <div><label>ID Mapel</label><input id="mpId" placeholder="MP-ATPH-03" /></div>
-            <div><label>Nama Mata Pelajaran</label><input id="mpNama" placeholder="Budidaya Tanaman Sayuran" /></div>
-            <div><label>Kelas</label><input id="mpKelas" value="XII ATPH 1" /></div>
-            <div><label>Durasi (Menit)</label><input id="mpDurasi" type="number" value="45" /></div>
-            <div><label>Token Ujian</label><input id="mpToken" value="ATPH2026" /></div>
-            <div>
-              <label>Status</label>
-              <select id="mpStatus">
-                <option value="aktif">aktif</option>
-                <option value="nonaktif">nonaktif</option>
-              </select>
-            </div>
+    <!-- TAB UTAMA 1: DASHBOARD PENGAWAS & REKAP NILAI -->
+    <section id="panelMainDash" class="card">
+      <!-- PANEL FILTER GLOBAL PER KELAS, HARI/SESI JADWAL, MAPEL, & PENCARIAN -->
+      <div class="filter-panel">
+        <div class="grid-4" style="margin-bottom:10px;">
+          <div>
+            <label for="fKelas">Filter Kelas</label>
+            <select id="fKelas" onchange="applyAllFilters()">
+              <option value="ALL">Semua Kelas (X, XI, XII ATPH)</option>
+              <option value="X ATPH">Kelas X ATPH</option>
+              <option value="XI ATPH">Kelas XI ATPH</option>
+              <option value="XII ATPH">Kelas XII ATPH</option>
+            </select>
           </div>
-          <button class="btn" style="margin-top:10px;" onclick="simpanMapel()">Simpan Mata Pelajaran</button>
+          <div>
+            <label for="fSesi">Filter Hari / Sesi Jadwal SAS</label>
+            <select id="fSesi" onchange="applyAllFilters()">
+              <option value="ALL">Semua Hari &amp; Sesi</option>
+            </select>
+          </div>
+          <div>
+            <label for="fMapel">Filter Mata Pelajaran</label>
+            <select id="fMapel" onchange="applyAllFilters()">
+              <option value="ALL">Semua Mata Pelajaran</option>
+            </select>
+          </div>
+          <div>
+            <label for="fCari">Cari Nama / NIS Siswa</label>
+            <input type="text" id="fCari" placeholder="Ketik nama atau NIS..." oninput="applyAllFilters()" />
+          </div>
         </div>
 
-        <div class="soal-box">
-          <h3>2. Tambah Butir Soal (Pilihan Ganda / Esai)</h3>
-          <div class="grid-2">
-            <div><label>ID Soal</label><input id="soalId" placeholder="SOAL-ATPH-01" /></div>
-            <div><label>ID Mapel Target</label><select id="soalMapelId"></select></div>
-            <div>
-              <label>Tipe Soal</label>
-              <select id="soalTipe" onchange="toggleOpsiSoal()">
-                <option value="pg">Pilihan Ganda (pg)</option>
-                <option value="esai">Esai (esai)</option>
-              </select>
-            </div>
-            <div><label>Bobot Nilai</label><input id="soalBobot" type="number" step="0.5" value="20" /></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-primary" style="padding:7px 12px; font-size:0.8rem;" onclick="syncFromAppsScript(true)">Refresh Data Server</button>
+            <button type="button" class="btn-skip" style="padding:7px 12px; font-size:0.8rem;" onclick="regenerateAllTokens()">Acak Ulang Semua Token</button>
+            <button type="button" class="btn-outline" style="padding:7px 12px; font-size:0.8rem;" onclick="resetFilters()">Reset Filter</button>
           </div>
-          <div style="margin-top:10px;">
-            <label>Pertanyaan</label>
-            <textarea id="soalTanya" placeholder="Tuliskan butir soal ATPH..."></textarea>
-          </div>
-          <div id="blokOpsiPG" class="grid-2" style="margin-top:10px;">
-            <div><label>Opsi A</label><input id="opsiA" /></div>
-            <div><label>Opsi B</label><input id="opsiB" /></div>
-            <div><label>Opsi C</label><input id="opsiC" /></div>
-            <div><label>Opsi D</label><input id="opsiD" /></div>
-          </div>
-          <div class="grid-2" style="margin-top:10px;">
-            <div><label>Kunci Jawaban (A/B/C/D untuk PG, atau Pedoman Esai)</label><input id="soalKunci" /></div>
-            <div><label>Pembahasan</label><input id="soalBahas" /></div>
-          </div>
-          <button class="btn" style="margin-top:10px;" onclick="simpanSoal()">Simpan Butir Soal</button>
+          <button type="button" class="btn-dark" style="padding:7px 12px; font-size:0.8rem;" onclick="downloadCsv()">Export Rekap Nilai (CSV)</button>
         </div>
+      </div>
 
-        <div class="soal-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <h3 style="margin:0;">3. Rekap Nilai Siswa ATPH</h3>
-            <button class="btn secondary" onclick="muatUlangData()">Refresh Rekap dari Sheets</button>
-          </div>
+      <!-- KARTU STATISTIK RINGKAS -->
+      <div class="stats-grid">
+        <div class="stat-box st-slate"><span>Siswa Terdaftar</span><strong id="stSiswa">0</strong></div>
+        <div class="stat-box st-green"><span>Peserta Selesai (Filter)</span><strong id="stSelesai">0</strong></div>
+        <div class="stat-box st-blue"><span>Rata-rata Nilai</span><strong id="stRata">0</strong></div>
+        <div class="stat-box st-yellow"><span>Nilai Tertinggi</span><strong id="stMax">0</strong></div>
+        <div class="stat-box st-red"><span>Total Pelanggaran</span><strong id="stViol">0</strong></div>
+      </div>
+
+      <!-- SUB-TAB NAVIGASI: REKAP NILAI | TOKEN AKTIF | LOG PELANGGARAN -->
+      <div class="subtab-bar">
+        <button type="button" id="subBtnRekap" class="btn-primary" style="padding:7px 13px; font-size:0.81rem;" onclick="switchSubTab('rekap')">Rekap Nilai Siswa</button>
+        <button type="button" id="subBtnToken" class="btn-outline" style="padding:7px 13px; font-size:0.81rem;" onclick="switchSubTab('token')">Token Aktif per Kelas/Sesi</button>
+        <button type="button" id="subBtnLog" class="btn-outline" style="padding:7px 13px; font-size:0.81rem;" onclick="switchSubTab('log')">Log Pelanggaran Layar</button>
+      </div>
+
+      <!-- SUB-PANEL 1: REKAP NILAI SISWA -->
+      <div id="subPanelRekap">
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
+                <th>Waktu Kirim</th>
                 <th>NIS</th>
                 <th>Nama Siswa</th>
                 <th>Kelas</th>
-                <th>Mapel</th>
-                <th>Skor PG</th>
-                <th>Skor Esai</th>
-                <th>Nilai Akhir</th>
-                <th>Pelanggaran Tab</th>
-                <th>Status</th>
+                <th>Mata Pelajaran</th>
+                <th>Benar</th>
+                <th>Skor</th>
+                <th>Pelanggaran</th>
               </tr>
             </thead>
-            <tbody id="tabelRekapGuru"></tbody>
+            <tbody id="rekapBody">
+              <tr><td colspan="8" style="text-align:center; color:#6b7280; padding:14px;">Belum ada data nilai siswa.</td></tr>
+            </tbody>
           </table>
         </div>
-      </section>
+      </div>
 
-      <section id="tab-api" class="card hidden">
-        <h2>Pengaturan Endpoint Google Apps Script</h2>
-        <label>Web App URL (Apps Script)</label>
-        <input id="inputApiUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
-        <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
-          <button class="btn" onclick="simpanApiUrl()">Simpan & Sinkronkan</button>
+      <!-- SUB-PANEL 2: TOKEN AKTIF PER KELAS/SESI -->
+      <div id="subPanelToken" class="hidden">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Jadwal Hari &amp; Sesi</th>
+                <th>Kelas</th>
+                <th>Mata Pelajaran</th>
+                <th>Token Aktif</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tokenBody"></tbody>
+          </table>
         </div>
+      </div>
 
-        <hr style="margin:20px 0;" />
-        <h3>Tautan Ujian Siap Bagikan ke Siswa</h3>
-        <p style="color:var(--muted);font-size:0.9rem;">Salin tautan di bawah ini untuk dibagikan ke siswa agar aplikasi siswa otomatis terhubung ke Google Sheets tanpa perlu membuka pengaturan:</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input id="linkUjianSiswa" readonly />
-          <button class="btn secondary" onclick="salinLinkSiswa()">Salin Link Siswa</button>
+      <!-- SUB-PANEL 3: LOG PELANGGARAN LAYAR -->
+      <div id="subPanelLog" class="hidden">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>NIS</th>
+                <th>Nama Siswa</th>
+                <th>Kelas</th>
+                <th>Mata Pelajaran</th>
+                <th>Ke-</th>
+                <th>Keterangan Pelanggaran</th>
+              </tr>
+            </thead>
+            <tbody id="violBody">
+              <tr><td colspan="7" style="text-align:center; color:#6b7280; padding:14px;">Belum ada catatan pelanggaran layar.</td></tr>
+            </tbody>
+          </table>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
+
+    <!-- TAB UTAMA 2: PENGATURAN APPS SCRIPT & TAUTAN SISWA -->
+    <section id="panelMainSetup" class="card hidden">
+      <h2>Pengaturan Endpoint Google Apps Script</h2>
+      <div style="margin-bottom:12px;">
+        <label for="gasUrlInput">Web App URL (Apps Script)</label>
+        <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <button type="button" class="btn-primary" onclick="saveAndSyncUrl()">Simpan &amp; Sinkronkan</button>
+
+      <hr />
+
+      <h3>Tautan Ujian Siap Bagikan ke Siswa</h3>
+      <p style="font-size:0.84rem; color:#4b5563; margin-top:0;">
+        Salin tautan di bawah ini untuk dibagikan ke siswa agar aplikasi siswa otomatis terhubung ke Google Sheets tanpa perlu membuka pengaturan:
+      </p>
+      <div style="margin-bottom:12px;">
+        <input type="text" id="studentShareLink" readonly />
+      </div>
+      <button type="button" class="btn-dark" onclick="copyStudentLink()">Salin Link Siswa</button>
+    </section>
   </div>
+</div>
 
-  <script>
-    // UBAH PIN GURU DI SINI SESUAI KEBUTUHAN SEKOLAH:
-    const KODE_AKSES_GURU = "ATPHGURU26";
-    const DEFAULT_API_URL = "GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT";
-    const API_STORAGE_KEY = "cbt_atph_api_url";
-    const GURU_SESSION_KEY = "cbt_atph_guru_auth";
+<script>
+  const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbwnEg3ZJfToWtSN2o275mKlG8kT6_odWnHO57Wsc12nfYaQg0gh_wN3xezORzg1BBGY/exec";
+  const DEFAULT_STUDENT_BASE = "https://smkspertanianattaufiq-cyber.github.io/cbt-atph-attaufiq/index.html";
+  const DEFAULT_GURU_PIN = "ATPH2026";
 
-    let state = {
-      mapelList: [],
-      soalList: [],
-      rekapList: []
+  const JADWAL_SAS = [
+    {
+      date: "2026-12-01",
+      label: "Selasa, 1 Des 2026",
+      sesi1: { "X ATPH": "Matematika Dasar", "XI ATPH": "Matematika Dasar", "XII ATPH": "Matematika Dasar" },
+      sesi2: { "X ATPH": "PKn", "XI ATPH": "PKn", "XII ATPH": "PKn" }
+    },
+    {
+      date: "2026-12-02",
+      label: "Rabu, 2 Des 2026",
+      sesi1: { "X ATPH": "Bahasa Indonesia", "XI ATPH": "Bahasa Indonesia", "XII ATPH": "Bahasa Indonesia" },
+      sesi2: { "X ATPH": "Simulasi & Komunikasi Digital", "XI ATPH": "Kompetensi Keahlian", "XII ATPH": "Kompetensi Keahlian" }
+    },
+    {
+      date: "2026-12-03",
+      label: "Kamis, 3 Des 2026",
+      sesi1: { "X ATPH": "PAI & Budi Pekerti", "XI ATPH": "PAI & Budi Pekerti", "XII ATPH": "PAI & Budi Pekerti" },
+      sesi2: { "X ATPH": "Sejarah Indonesia", "XI ATPH": "Bahasa Inggris", "XII ATPH": "Bahasa Inggris" }
+    },
+    {
+      date: "2026-12-04",
+      label: "Jumat, 4 Des 2026",
+      sesi1: { "X ATPH": "Bahasa Inggris", "XI ATPH": "PJOK", "XII ATPH": "Biofarmaka" },
+      sesi2: { "X ATPH": "Dasar Program Keahlian", "XI ATPH": "Biofarmaka", "XII ATPH": "Entrepreneurship" }
+    },
+    {
+      date: "2026-12-05",
+      label: "Sabtu, 5 Des 2026",
+      sesi1: { "X ATPH": "PJOK", "XI ATPH": null, "XII ATPH": null },
+      sesi2: { "X ATPH": "Dasar-dasar Peternakan", "XI ATPH": null, "XII ATPH": null }
+    },
+    {
+      date: "2026-12-07",
+      label: "7–13 Des 2026 (Remidial & Praktik)",
+      sesi1: { "X ATPH": "Remidial & Ujian Praktik", "XI ATPH": "Remidial & Ujian Praktik", "XII ATPH": "Remidial & Ujian Praktik" },
+      sesi2: { "X ATPH": "Remidial & Ujian Praktik", "XI ATPH": "Remidial & Ujian Praktik", "XII ATPH": "Remidial & Ujian Praktik" }
+    }
+  ];
+
+  let verifiedPin = "";
+  let appState = {
+    students: [],
+    questions: {},
+    tokens: {},
+    tokensList: [],
+    mata_pelajaran: [],
+    recentResults: [],
+    recentViolations: []
+  };
+  let filteredResultsCache = [];
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const savedUrl = localStorage.getItem("cbt_atph_api_url") || DEFAULT_GAS_URL;
+    document.getElementById("gasUrlInput").value = savedUrl;
+    updateShareLink(savedUrl);
+    initFilterDropdowns();
+
+    const sessionPin = sessionStorage.getItem("cbt_guru_pin");
+    if (sessionPin) {
+      document.getElementById("guruPinInput").value = sessionPin;
+      loginGuru();
+    }
+  });
+
+  function showBanner(type, text) {
+    const el = document.getElementById("statusBanner");
+    el.className = "banner " + (type === "error" ? "banner-error" : "banner-ok");
+    el.textContent = text;
+    el.classList.remove("hidden");
+  }
+
+  function hideBanner() {
+    document.getElementById("statusBanner").classList.add("hidden");
+  }
+
+  function loginGuru() {
+    const pin = document.getElementById("guruPinInput").value.trim();
+    if (!pin) {
+      showBanner("error", "Masukkan PIN Guru/Pengawas terlebih dahulu.");
+      return;
+    }
+    if (pin !== DEFAULT_GURU_PIN) {
+      showBanner("error", "PIN Guru/Pengawas salah.");
+      return;
+    }
+    verifiedPin = pin;
+    sessionStorage.setItem("cbt_guru_pin", pin);
+    hideBanner();
+    document.getElementById("authCard").classList.add("hidden");
+    document.getElementById("mainPortalArea").classList.remove("hidden");
+    document.getElementById("btnLockPortal").classList.remove("hidden");
+    syncFromAppsScript(false);
+  }
+
+  function logoutGuru() {
+    verifiedPin = "";
+    sessionStorage.removeItem("cbt_guru_pin");
+    document.getElementById("guruPinInput").value = "";
+    document.getElementById("authCard").classList.remove("hidden");
+    document.getElementById("mainPortalArea").classList.add("hidden");
+    document.getElementById("btnLockPortal").classList.add("hidden");
+    hideBanner();
+  }
+
+  function switchMainTab(tab) {
+    const isDash = tab === "dash";
+    document.getElementById("panelMainDash").classList.toggle("hidden", !isDash);
+    document.getElementById("panelMainSetup").classList.toggle("hidden", isDash);
+    document.getElementById("btnMainDash").className = isDash ? "btn-primary" : "btn-outline";
+    document.getElementById("btnMainSetup").className = !isDash ? "btn-primary" : "btn-outline";
+  }
+
+  function switchSubTab(sub) {
+    const panels = {
+      rekap: { panel: "subPanelRekap", btn: "subBtnRekap" },
+      token: { panel: "subPanelToken", btn: "subBtnToken" },
+      log: { panel: "subPanelLog", btn: "subBtnLog" }
+    };
+    Object.keys(panels).forEach(k => {
+      document.getElementById(panels[k].panel).classList.toggle("hidden", k !== sub);
+      document.getElementById(panels[k].btn).className = (k === sub) ? "btn-primary" : "btn-outline";
+    });
+  }
+
+  function initFilterDropdowns() {
+    const sesiSel = document.getElementById("fSesi");
+    const mapelSel = document.getElementById("fMapel");
+    const prevSesi = sesiSel.value;
+    const prevMapel = mapelSel.value;
+
+    sesiSel.innerHTML = '<option value="ALL">Semua Hari &amp; Sesi</option>';
+    const mapelSet = new Set();
+
+    JADWAL_SAS.forEach(d => {
+      const opt1 = document.createElement("option");
+      opt1.value = `${d.date}|S1`;
+      opt1.textContent = `${d.label} — Sesi 1 (07.30–09.00)`;
+      sesiSel.appendChild(opt1);
+
+      const opt2 = document.createElement("option");
+      opt2.value = `${d.date}|S2`;
+      opt2.textContent = `${d.label} — Sesi 2 (09.30–11.00)`;
+      sesiSel.appendChild(opt2);
+
+      ["X ATPH", "XI ATPH", "XII ATPH"].forEach(k => {
+        if (d.sesi1[k]) mapelSet.add(d.sesi1[k]);
+        if (d.sesi2[k]) mapelSet.add(d.sesi2[k]);
+      });
+    });
+
+    (appState.mata_pelajaran || []).forEach(m => {
+      const nm = m?.nama_mapel || m?.mapel;
+      if (nm) mapelSet.add(String(nm));
+    });
+
+    mapelSel.innerHTML = '<option value="ALL">Semua Mata Pelajaran</option>';
+    Array.from(mapelSet).sort().forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = m;
+      opt.textContent = m;
+      mapelSel.appendChild(opt);
+    });
+
+    if (prevSesi && Array.from(sesiSel.options).some(o => o.value === prevSesi)) sesiSel.value = prevSesi;
+    if (prevMapel && Array.from(mapelSel.options).some(o => o.value === prevMapel)) mapelSel.value = prevMapel;
+  }
+
+  function getScheduleMeta(kelas, mapel) {
+    const out = [];
+    JADWAL_SAS.forEach(d => {
+      if (d.sesi1[kelas] === mapel) out.push({ sessionKey: `${d.date}|S1`, label: `${d.label} (Sesi 1)` });
+      if (d.sesi2[kelas] === mapel) out.push({ sessionKey: `${d.date}|S2`, label: `${d.label} (Sesi 2)` });
+    });
+    return out;
+  }
+
+  function resetFilters() {
+    document.getElementById("fKelas").value = "ALL";
+    document.getElementById("fSesi").value = "ALL";
+    document.getElementById("fMapel").value = "ALL";
+    document.getElementById("fCari").value = "";
+    applyAllFilters();
+  }
+
+  function updateShareLink(url) {
+    const clean = (url || "").trim();
+    const shareInput = document.getElementById("studentShareLink");
+    if (!clean) {
+      shareInput.value = DEFAULT_STUDENT_BASE;
+      return;
+    }
+    const sep = DEFAULT_STUDENT_BASE.includes("?") ? "&" : "?";
+    shareInput.value = `${DEFAULT_STUDENT_BASE}${sep}api=${encodeURIComponent(clean)}`;
+  }
+
+  function copyStudentLink() {
+    const el = document.getElementById("studentShareLink");
+    el.select();
+    el.setSelectionRange(0, 99999);
+    navigator.clipboard?.writeText(el.value).catch(() => {});
+    alert("Tautan ujian siswa berhasil disalin.");
+  }
+
+  async function saveAndSyncUrl() {
+    const url = document.getElementById("gasUrlInput").value.trim();
+    if (!url || !url.startsWith("http")) {
+      showBanner("error", "Masukkan URL Web App Google Apps Script yang valid (diawali https://).");
+      return;
+    }
+    localStorage.setItem("cbt_atph_api_url", url);
+    updateShareLink(url);
+    await syncFromAppsScript(true);
+  }
+
+  async function syncFromAppsScript(showSuccessNotice) {
+    const url = (document.getElementById("gasUrlInput").value || localStorage.getItem("cbt_atph_api_url") || DEFAULT_GAS_URL).trim();
+    if (!url) return;
+
+    try {
+      const sep = url.includes("?") ? "&" : "?";
+      const endpoint = `${url}${sep}action=sync&pin=${encodeURIComponent(verifiedPin)}&t=${Date.now()}`;
+      const res = await fetch(endpoint);
+      const data = await res.json();
+
+      if (!data || data.status !== "ok") {
+        throw new Error(data?.message || "Respons server tidak valid");
+      }
+
+      const rawMapel = Array.isArray(data.mata_pelajaran)
+        ? data.mata_pelajaran
+        : Array.isArray(data.mapel)
+          ? data.mapel
+          : [];
+
+      appState = {
+        students: Array.isArray(data.students) ? data.students : [],
+        questions: (data.questions && typeof data.questions === "object") ? data.questions : {},
+        tokens: (data.tokens && typeof data.tokens === "object") ? data.tokens : {},
+        tokensList: Array.isArray(data.tokensList) ? data.tokensList : [],
+        mata_pelajaran: rawMapel,
+        recentResults: Array.isArray(data.recentResults) ? data.recentResults : [],
+        recentViolations: Array.isArray(data.recentViolations) ? data.recentViolations : []
+      };
+
+      initFilterDropdowns();
+      applyAllFilters();
+      if (showSuccessNotice) {
+        showBanner("ok", "Sinkronisasi berhasil: Data siswa, rekap nilai, token, dan log pelanggaran diperbarui.");
+      } else {
+        hideBanner();
+      }
+    } catch (err) {
+      showBanner("error", `Gagal sinkronisasi: ${err.message || err}`);
+    }
+  }
+
+  function applyAllFilters() {
+    const fKelas = document.getElementById("fKelas").value;
+    const fSesi = document.getElementById("fSesi").value;
+    const fMapel = document.getElementById("fMapel").value;
+    const fCari = (document.getElementById("fCari").value || "").trim().toLowerCase();
+
+    const matchSesi = (kelas, mapel) => {
+      if (fSesi === "ALL") return true;
+      const metas = getScheduleMeta(kelas, mapel);
+      return metas.some(m => m.sessionKey === fSesi);
     };
 
-    function showBanner(type, msg) {
-      const el = document.getElementById("statusBanner");
-      el.className = "alert " + type;
-      el.textContent = msg;
-      el.classList.remove("hidden");
-    }
+    // 1. Filter Rekap Nilai
+    filteredResultsCache = (appState.recentResults || []).filter(r => {
+      const kls = String(r.Kelas || r.kelas || "").trim();
+      const mpl = String(r.Mapel || r.mapel || "").trim();
+      const nama = String(r.Nama || r.nama || "").toLowerCase();
+      const nis = String(r.NIS || r.nis || "").toLowerCase();
 
-    function loginGuru() {
-      const pin = document.getElementById("inputPinGuru").value.trim();
-      if (pin !== KODE_AKSES_GURU) {
-        showBanner("err", "Kode akses guru salah.");
-        return;
-      }
-      sessionStorage.setItem(GURU_SESSION_KEY, "1");
-      document.getElementById("statusBanner").classList.add("hidden");
-      tampilkanDashboardGuru();
-    }
-
-    function logoutGuru() {
-      sessionStorage.removeItem(GURU_SESSION_KEY);
-      document.getElementById("kontenGuru").classList.add("hidden");
-      document.getElementById("btnLogoutGuru").classList.add("hidden");
-      document.getElementById("panelLoginGuru").classList.remove("hidden");
-      document.getElementById("inputPinGuru").value = "";
-    }
-
-    function tampilkanDashboardGuru() {
-      document.getElementById("panelLoginGuru").classList.add("hidden");
-      document.getElementById("kontenGuru").classList.remove("hidden");
-      document.getElementById("btnLogoutGuru").classList.remove("hidden");
-      const savedUrl = getApiUrl();
-      if (savedUrl) {
-        document.getElementById("inputApiUrl").value = savedUrl;
-        perbaruiLinkSiswa(savedUrl);
-      }
-      muatUlangData();
-    }
-
-    function getApiUrl() {
-      const saved = localStorage.getItem(API_STORAGE_KEY);
-      if (saved && saved.startsWith("http")) return saved.trim();
-      return DEFAULT_API_URL.startsWith("http") ? DEFAULT_API_URL.trim() : "";
-    }
-
-    function perbaruiLinkSiswa(apiUrl) {
-      const baseSiswa = window.location.href.replace(/guru\.html.*$/i, "index.html");
-      const fullLink = apiUrl ? `${baseSiswa}?api=${encodeURIComponent(apiUrl)}` : baseSiswa;
-      document.getElementById("linkUjianSiswa").value = fullLink;
-    }
-
-    function salinLinkSiswa() {
-      const input = document.getElementById("linkUjianSiswa");
-      input.select();
-      navigator.clipboard?.writeText(input.value);
-      showBanner("ok", "Tautan portal ujian siswa berhasil disalin.");
-    }
-
-    function pindahTab(tabName) {
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
-      ["dashboard", "api"].forEach(t => {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tabName);
-      });
-    }
-
-    function toggleOpsiSoal() {
-      const tipe = document.getElementById("soalTipe").value;
-      document.getElementById("blokOpsiPG").classList.toggle("hidden", tipe !== "pg");
-    }
-
-    function simpanApiUrl() {
-      const val = document.getElementById("inputApiUrl").value.trim();
-      if (!val.startsWith("http")) {
-        showBanner("err", "Masukkan Web App URL yang diawali https://");
-        return;
-      }
-      localStorage.setItem(API_STORAGE_KEY, val);
-      perbaruiLinkSiswa(val);
-      showBanner("ok", "Web App URL tersimpan. Memuat data dari Google Sheets...");
-      muatUlangData();
-    }
-
-    async function muatUlangData() {
-      const apiUrl = getApiUrl();
-      if (!apiUrl) {
-        showBanner("warn", "Web App URL belum diatur. Buka tab Pengaturan Apps Script untuk menghubungkan ke Google Sheets.");
-        return;
-      }
-
-      try {
-        const res = await fetch(`${apiUrl}?action=all&role=operator`);
-        const json = await res.json();
-        if (json.status !== "ok") throw new Error(json.message || "Gagal memuat data");
-
-        state.mapelList = json.data.mata_pelajaran || [];
-        state.soalList = json.data.bank_soal || [];
-        state.rekapList = json.data.rekap_nilai || [];
-
-        renderDropdownMapel();
-        renderRekapGuru();
-        showBanner("ok", "Data ATPH berhasil disinkronkan dengan Google Sheets.");
-      } catch (err) {
-        showBanner("err", "Gagal sinkronisasi: " + err.message);
-      }
-    }
-
-    function renderDropdownMapel() {
-      const selectGuru = document.getElementById("soalMapelId");
-      selectGuru.innerHTML = state.mapelList
-        .map(m => `<option value="${m.id_mapel}">${m.id_mapel} — ${m.nama_mapel}</option>`)
-        .join("") || `<option value="">Tambah mapel dulu</option>`;
-    }
-
-    async function postAction(action, data) {
-      const apiUrl = getApiUrl();
-      if (!apiUrl) throw new Error("Web App URL belum dikonfigurasi");
-
-      const res = await fetch(apiUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action, data })
-      });
-      const json = await res.json();
-      if (json.status !== "ok") throw new Error(json.message || "Operasi gagal");
-      return json;
-    }
-
-    async function simpanMapel() {
-      try {
-        const payload = {
-          id_mapel: document.getElementById("mpId").value.trim(),
-          nama_mapel: document.getElementById("mpNama").value.trim(),
-          jurusan: "ATPH",
-          kelas: document.getElementById("mpKelas").value.trim() || "XII ATPH 1",
-          durasi_menit: Number(document.getElementById("mpDurasi").value) || 45,
-          token_ujian: document.getElementById("mpToken").value.trim().toUpperCase(),
-          status: document.getElementById("mpStatus").value
-        };
-        await postAction("save_mapel", payload);
-        showBanner("ok", "Mata pelajaran ATPH berhasil disimpan.");
-        await muatUlangData();
-      } catch (err) {
-        showBanner("err", err.message);
-      }
-    }
-
-    async function simpanSoal() {
-      try {
-        const tipe = document.getElementById("soalTipe").value;
-        const payload = {
-          id_soal: document.getElementById("soalId").value.trim(),
-          id_mapel: document.getElementById("soalMapelId").value.trim(),
-          tipe_soal: tipe,
-          pertanyaan: document.getElementById("soalTanya").value.trim(),
-          opsi_a: tipe === "pg" ? document.getElementById("opsiA").value.trim() : "",
-          opsi_b: tipe === "pg" ? document.getElementById("opsiB").value.trim() : "",
-          opsi_c: tipe === "pg" ? document.getElementById("opsiC").value.trim() : "",
-          opsi_d: tipe === "pg" ? document.getElementById("opsiD").value.trim() : "",
-          kunci_jawaban: document.getElementById("soalKunci").value.trim(),
-          bobot: Number(document.getElementById("soalBobot").value) || 20,
-          pembahasan: document.getElementById("soalBahas").value.trim()
-        };
-        await postAction("save_soal", payload);
-        showBanner("ok", "Butir soal berhasil disimpan ke bank soal.");
-        await muatUlangData();
-      } catch (err) {
-        showBanner("err", err.message);
-      }
-    }
-
-    function renderRekapGuru() {
-      const tbody = document.getElementById("tabelRekapGuru");
-      if (!state.rekapList.length) {
-        tbody.innerHTML = `<tr><td colspan="9">Belum ada data rekap nilai.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = state.rekapList.map(r => `
-        <tr>
-          <td>${r.nis}</td>
-          <td>${r.nama_siswa}</td>
-          <td>${r.kelas}</td>
-          <td>${r.id_mapel}</td>
-          <td>${r.skor_pg ?? 0}</td>
-          <td>${r.skor_esai ?? 0}</td>
-          <td><strong>${r.nilai_akhir ?? 0}</strong></td>
-          <td>${r.pelanggaran_tab ?? 0}</td>
-          <td><span class="pill ${r.status_nilai === "selesai" ? "ok" : "wait"}">${r.status_nilai || "selesai"}</span></td>
-        </tr>
-      `).join("");
-    }
-
-    window.addEventListener("load", () => {
-      if (sessionStorage.getItem(GURU_SESSION_KEY) === "1") {
-        tampilkanDashboardGuru();
-      }
+      if (fKelas !== "ALL" && kls !== fKelas) return false;
+      if (fMapel !== "ALL" && mpl !== fMapel) return false;
+      if (!matchSesi(kls, mpl)) return false;
+      if (fCari && !nama.includes(fCari) && !nis.includes(fCari)) return false;
+      return true;
     });
-  </script>
+
+    // Hitung Statistik
+    const totalSiswaReg = (appState.students || []).filter(s => String(s.nis) !== "999999").length;
+    document.getElementById("stSiswa").textContent = totalSiswaReg;
+    document.getElementById("stSelesai").textContent = filteredResultsCache.length;
+
+    if (filteredResultsCache.length > 0) {
+      let sum = 0;
+      let max = 0;
+      let violSum = 0;
+      filteredResultsCache.forEach(r => {
+        const sk = Number(r.Skor ?? r.skor ?? 0);
+        const vl = Number(r.Pelanggaran ?? r.violations ?? 0);
+        sum += sk;
+        if (sk > max) max = sk;
+        violSum += vl;
+      });
+      document.getElementById("stRata").textContent = (sum / filteredResultsCache.length).toFixed(1);
+      document.getElementById("stMax").textContent = max;
+      document.getElementById("stViol").textContent = violSum;
+    } else {
+      document.getElementById("stRata").textContent = "0";
+      document.getElementById("stMax").textContent = "0";
+      document.getElementById("stViol").textContent = "0";
+    }
+
+    renderRekapTable(filteredResultsCache);
+
+    // 2. Filter Token Aktif
+    const filteredTokens = (appState.tokensList || []).filter(t => {
+      if (fKelas !== "ALL" && t.kelas !== fKelas) return false;
+      if (fMapel !== "ALL" && t.mapel !== fMapel) return false;
+      if (!matchSesi(t.kelas, t.mapel)) return false;
+      return true;
+    });
+    renderTokenTable(filteredTokens);
+
+    // 3. Filter Log Pelanggaran
+    const filteredViol = (appState.recentViolations || []).filter(v => {
+      const kls = String(v.Kelas || v.kelas || "").trim();
+      const mpl = String(v.Mapel || v.mapel || "").trim();
+      const nama = String(v.Nama || v.nama || "").toLowerCase();
+      const nis = String(v.NIS || v.nis || "").toLowerCase();
+      if (fKelas !== "ALL" && kls !== fKelas) return false;
+      if (fMapel !== "ALL" && mpl !== fMapel) return false;
+      if (!matchSesi(kls, mpl)) return false;
+      if (fCari && !nama.includes(fCari) && !nis.includes(fCari)) return false;
+      return true;
+    });
+    renderViolTable(filteredViol);
+  }
+
+  function formatIndoDate(raw) {
+    if (!raw) return "-";
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return String(raw);
+    return d.toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function renderRekapTable(rows) {
+    const tbody = document.getElementById("rekapBody");
+    if (!rows || rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#6b7280; padding:14px;">Belum ada data nilai siswa sesuai filter yang dipilih.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(r => {
+      const skor = Number(r.Skor ?? r.skor ?? 0);
+      const viol = Number(r.Pelanggaran ?? r.violations ?? 0);
+      const skorColor = skor >= 75 ? "#14532d" : skor >= 60 ? "#92400e" : "#b91c1c";
+      const violHtml = viol > 0
+        ? `<span style="background:#fee2e2; color:#b91c1c; padding:2px 7px; border-radius:999px; font-weight:700;">${viol}x</span>`
+        : `<span style="color:#6b7280;">0</span>`;
+      return `
+        <tr>
+          <td style="white-space:nowrap;">${formatIndoDate(r.Timestamp || r.submittedAt)}</td>
+          <td style="font-family:monospace;">${r.NIS || r.nis || "-"}</td>
+          <td><strong>${r.Nama || r.nama || "-"}</strong></td>
+          <td>${r.Kelas || r.kelas || "-"}</td>
+          <td>${r.Mapel || r.mapel || "-"}</td>
+          <td>${r.Benar ?? r.benar ?? 0}/${r["Total Soal"] ?? r.totalSoal ?? 40}</td>
+          <td style="font-weight:800; color:${skorColor};">${skor}</td>
+          <td>${violHtml}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function renderTokenTable(rows) {
+    const tbody = document.getElementById("tokenBody");
+    if (!rows || rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#6b7280; padding:14px;">Tidak ada jadwal/token untuk filter kelas &amp; sesi yang dipilih.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(t => {
+      const metas = getScheduleMeta(t.kelas, t.mapel);
+      const jadwalText = metas.length > 0 ? metas.map(m => m.label).join(", ") : "-";
+      return `
+        <tr>
+          <td style="font-size:0.78rem; color:#374151;">${jadwalText}</td>
+          <td><strong>${t.kelas}</strong></td>
+          <td>${t.mapel}</td>
+          <td style="font-family:monospace; font-weight:800; color:#14532d; font-size:0.95rem;">${t.token}</td>
+          <td>
+            <button type="button" class="btn-outline" style="padding:4px 9px; font-size:0.75rem;" onclick="regenerateSingleToken('${t.kelas.replace(/'/g, "\'")}','${t.mapel.replace(/'/g, "\'")}')">Acak Ulang</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function renderViolTable(rows) {
+    const tbody = document.getElementById("violBody");
+    if (!rows || rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#6b7280; padding:14px;">Tidak ada catatan pelanggaran layar sesuai filter.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(v => `
+      <tr>
+        <td style="white-space:nowrap;">${formatIndoDate(v.Timestamp || v.timestamp)}</td>
+        <td style="font-family:monospace;">${v.NIS || v.nis || "-"}</td>
+        <td><strong>${v.Nama || v.nama || "-"}</strong></td>
+        <td>${v.Kelas || v.kelas || "-"}</td>
+        <td>${v.Mapel || v.mapel || "-"}</td>
+        <td>${v["Pelanggaran Ke"] ?? v.violationCount ?? 1}</td>
+        <td>${v.Alasan || v.reason || "-"}</td>
+      </tr>
+    `).join("");
+  }
+
+  async function regenerateSingleToken(kelas, mapel) {
+    const url = (document.getElementById("gasUrlInput").value || DEFAULT_GAS_URL).trim();
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        body: JSON.stringify({ action: "regenerate_token", pin: verifiedPin, kelas: kelas, mapel: mapel })
+      });
+      const data = await res.json();
+      if (data.status === "ok") {
+        appState.tokens = data.tokens || appState.tokens;
+        appState.tokensList = data.tokensList || appState.tokensList;
+        applyAllFilters();
+        showBanner("ok", `Token untuk ${kelas} — ${mapel} berhasil diperbarui menjadi ${data.newToken}.`);
+      } else {
+        showBanner("error", data.message || "Gagal memperbarui token.");
+      }
+    } catch (e) {
+      showBanner("error", "Gagal menghubungi server saat mengacak token.");
+    }
+  }
+
+  async function regenerateAllTokens() {
+    if (!confirm("Acak ulang seluruh token aktif untuk semua kelas dan mata pelajaran sekarang?")) return;
+    const url = (document.getElementById("gasUrlInput").value || DEFAULT_GAS_URL).trim();
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        body: JSON.stringify({ action: "regenerate_token", pin: verifiedPin })
+      });
+      const data = await res.json();
+      if (data.status === "ok") {
+        appState.tokens = data.tokens || appState.tokens;
+        appState.tokensList = data.tokensList || appState.tokensList;
+        applyAllFilters();
+        showBanner("ok", "Seluruh token aktif berhasil diacak ulang.");
+      } else {
+        showBanner("error", data.message || "Gagal mengacak ulang semua token.");
+      }
+    } catch (e) {
+      showBanner("error", "Gagal menghubungi server saat mengacak semua token.");
+    }
+  }
+
+  function downloadCsv() {
+    if (!filteredResultsCache || filteredResultsCache.length === 0) {
+      alert("Tidak ada data rekap nilai pada filter saat ini untuk diekspor.");
+      return;
+    }
+    const headers = ["Timestamp", "NIS", "Nama", "Kelas", "Mapel", "Benar", "Total_Soal", "Skor", "Pelanggaran"];
+    const lines = [headers.join(",")];
+    filteredResultsCache.forEach(r => {
+      lines.push([
+        `"${String(r.Timestamp || r.submittedAt || "").replace(/"/g, '""')}"`,
+        `"${String(r.NIS || r.nis || "").replace(/"/g, '""')}"`,
+        `"${String(r.Nama || r.nama || "").replace(/"/g, '""')}"`,
+        `"${String(r.Kelas || r.kelas || "").replace(/"/g, '""')}"`,
+        `"${String(r.Mapel || r.mapel || "").replace(/"/g, '""')}"`,
+        Number(r.Benar ?? r.benar ?? 0),
+        Number(r["Total Soal"] ?? r.totalSoal ?? 40),
+        Number(r.Skor ?? r.skor ?? 0),
+        Number(r.Pelanggaran ?? r.violations ?? 0)
+      ].join(","));
+    });
+    const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Rekap_Nilai_SAS_ATPH_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+</script>
 </body>
 </html>
