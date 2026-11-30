@@ -821,6 +821,20 @@
         "XI ATPH": null,
         "XII ATPH": null
       }
+    },
+    {
+      date: "2026-12-07",
+      label: "7–13 Des 2026 (Remidial & Ujian Praktik)",
+      sesi1: {
+        "X ATPH": { mapel: "Remidial & Ujian Praktik", token: "REM10A" },
+        "XI ATPH": { mapel: "Remidial & Ujian Praktik", token: "REM11A" },
+        "XII ATPH": { mapel: "Remidial & Ujian Praktik", token: "REM12A" }
+      },
+      sesi2: {
+        "X ATPH": { mapel: "Remidial & Ujian Praktik", token: "REM10B" },
+        "XI ATPH": { mapel: "Remidial & Ujian Praktik", token: "REM11B" },
+        "XII ATPH": { mapel: "Remidial & Ujian Praktik", token: "REM12B" }
+      }
     }
   ];
 
@@ -935,12 +949,15 @@
     if (minutesNow >= 7 * 60 + 15 && minutesNow <= 9 * 60 + 10) {
       sesiKey = "sesi1";
       sesiLabel = "Sesi 1 (07.30–09.00 WIB)";
-    } else if (minutesNow >= 9 * 60 + 15 && minutesNow <= 11 * 60 + 15) {
+    } else if (minutesNow >= 9 * 60 + 20 && minutesNow <= 11 * 60 + 15) {
       sesiKey = "sesi2";
       sesiLabel = "Sesi 2 (09.30–11.00 WIB)";
     }
 
-    const daySchedule = JADWAL_SAS.find(j => j.date === todayStr) || null;
+    let daySchedule = JADWAL_SAS.find(j => j.date === todayStr) || null;
+    if (!daySchedule && todayStr >= "2026-12-07" && todayStr <= "2026-12-13") {
+      daySchedule = JADWAL_SAS.find(j => j.date === "2026-12-07") || null;
+    }
     return { todayStr, minutesNow, sesiKey, sesiLabel, daySchedule };
   }
 
@@ -956,7 +973,7 @@
     } else if (info.daySchedule) {
       sesiBadge.textContent = `${info.daySchedule.label} • Menunggu Jam Sesi`;
       sesiBadge.className = "badge warn";
-      banner.textContent = `Hari Ujian: ${info.daySchedule.label}. Sesi 1 mulai 07.30 WIB, Sesi 2 mulai 09.30 WIB.`;
+      banner.textContent = `Jadwal ${info.daySchedule.label} • Sesi 1: 07.30–09.00 WIB, Sesi 2: 09.30–11.00 WIB.`;
     } else {
       sesiBadge.textContent = "Periode Persiapan / Susulan";
       sesiBadge.className = "badge warn";
