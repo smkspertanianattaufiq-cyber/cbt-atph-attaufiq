@@ -569,7 +569,9 @@
         <span id="sesiBadge" class="badge warn">Memuat Jadwal...</span>
       </div>
     </div>
-    <!-- Halaman Siswa Bersih Tanpa Tombol Panel Pengawas -->
+    <div>
+      <button type="button" class="btn-outline" style="background:#ffffff; color:#14532d; padding:7px 12px; font-size:0.78rem;" onclick="openProctorModal()">Dashboard Pengawas</button>
+    </div>
   </div>
 </header>
 
@@ -721,7 +723,7 @@
   // =========================================================================
   // 1. KONFIGURASI SERVER & KEAMANAN (ISI URL WEB APP APPS SCRIPT DI SINI)
   // =========================================================================
-  const DEFAULT_API_URL = ""; // https://script.google.com/macros/s/AKfycbwKsSN-jUQMpL9uWCG46_ChseFgCxOBVmZ5j0B7O2kP3hsRTG6xyZ5LkSkctg1VM5qo/exec
+  const DEFAULT_API_URL = ""; // https://script.google.com/macros/s/AKfycbwnEg3ZJftoWtSN2o275mKlG8kT6_odWnHO57Wsc12nfYaQg0gh_wN3xezORzg1BBGY/exec
   const PROCTOR_PIN = "ATPH2026";
   const MAX_VIOLATIONS = 3;
   const STRICT_SCHEDULE_LOCK = true;
@@ -1000,40 +1002,76 @@
     }
   }
 
+  function isPreviewTestAccount(student) {
+    if (!student) return false;
+    const n = String(student.nis || "").trim().toUpperCase();
+    return n === "999999" || n.startsWith("TEST");
+  }
+
+  function getActiveTokenForSlot(kelas, mapel, fallbackToken) {
+    const srvKey = `${kelas}|${mapel}`;
+    if (serverTokens && serverTokens[srvKey]) {
+      return String(serverTokens[srvKey]).trim().toUpperCase();
+    }
+    return String(fallbackToken || "").trim().toUpperCase();
+  }
+
   function populateLockedMapel(kelas) {
     const select = document.getElementById("mapelSelect");
     const hint = document.getElementById("mapelHint");
+    const tokenInput = document.getElementById("tokenInput");
     const info = getCurrentSessionInfo();
+    const isTestUser = isPreviewTestAccount(currentStudent);
     select.innerHTML = "";
 
-    if (STRICT_SCHEDULE_LOCK && info.daySchedule && info.sesiKey) {
+    // Akun uji coba (999999 / TEST...) bisa akses semua mapel kapan saja tanpa terhalang jam sesi
+    if (!isTestUser && STRICT_SCHEDULE_LOCK && info.daySchedule && info.sesiKey) {
       const slot = info.daySchedule[info.sesiKey][kelas];
       if (!slot) {
         select.innerHTML = '<option value="">-- Tidak ada jadwal ujian untuk kelas ini pada sesi ini --</option>';
         hint.textContent = `Kelas ${kelas} tidak memiliki jadwal ujian pada ${info.sesiLabel}.`;
         return;
       }
+      const activeTok = getActiveTokenForSlot(kelas, slot.mapel, slot.token);
       const opt = document.createElement("option");
-      opt.value = `${info.sesiKey}|${slot.mapel}|${slot.token}`;
+      opt.value = `${info.sesiKey}_${kelas}|${slot.mapel}|${activeTok}`;
       opt.textContent = `${slot.mapel} (${info.sesiLabel})`;
       select.appendChild(opt);
       hint.textContent = `Terkunci otomatis: Hanya ${slot.mapel} yang dibuka pada ${info.sesiLabel}.`;
       return;
     }
 
-    const isTestUser = currentStudent && (currentStudent.nis === "999999" || String(currentStudent.nis).toUpperCase().startsWith("TEST"));
     const targetClasses = isTestUser ? ["X ATPH", "XI ATPH", "XII ATPH"] : [kelas];
+    const seenMapelClass = {};
     const allSlots = [];
+
     JADWAL_SAS.forEach(d => {
       targetClasses.forEach(kls => {
-        if (d.sesi1[kls]) allSlots.push({ key: `${d.date}_S1_${kls}`, kelasOverride: kls, label: `${kls} • ${d.sesi1[kls].mapel} (${d.label} - Sesi 1)`, mapel: d.sesi1[kls].mapel, token: d.sesi1[kls].token });
-        if (d.sesi2[kls]) allSlots.push({ key: `${d.date}_S2_${kls}`, kelasOverride: kls, label: `${kls} • ${d.sesi2[kls].mapel} (${d.label} - Sesi 2)`, mapel: d.sesi2[kls].mapel, token: d.sesi2[kls].token });
+        [
+          { sKey: "S1", sLabel: "Sesi 1", data: d.sesi1[kls] },
+          { sKey: "S2", sLabel: "Sesi 2", data: d.sesi2[kls] }
+        ].forEach(slotObj => {
+          if (!slotObj.data) return;
+          const uniqueKey = `${kls}|${slotObj.data.mapel}`;
+          if (isTestUser && seenMapelClass[uniqueKey]) return;
+          seenMapelClass[uniqueKey] = true;
+          const tok = getActiveTokenForSlot(kls, slotObj.data.mapel, slotObj.data.token);
+          allSlots.push({
+            key: `${d.date}_${slotObj.sKey}_${kls}`,
+            kelasOverride: kls,
+            label: isTestUser
+              ? `${kls} • ${slotObj.data.mapel}`
+              : `${kls} • ${slotObj.data.mapel} (${d.label} - ${slotObj.sLabel})`,
+            mapel: slotObj.data.mapel,
+            token: tok
+          });
+        });
       });
     });
 
     const placeholder = document.createElement("option");
     placeholder.value = "";
-    placeholder.textContent = "-- Pilih 1 Mata Pelajaran Sesuai Arahan Pengawas --";
+    placeholder.textContent = "-- Pilih Mata Pelajaran --";
     select.appendChild(placeholder);
 
     allSlots.forEach(item => {
@@ -1042,7 +1080,27 @@
       opt.textContent = item.label;
       select.appendChild(opt);
     });
-    hint.textContent = "Pilih 1 mata ujian aktif. Setiap mapel memiliki token berbeda dari pengawas.";
+
+    select.onchange = () => {
+      if (!isTestUser) return;
+      const val = select.value;
+      if (!val) {
+        tokenInput.value = "";
+        hint.textContent = "Mode Kroscek Soal: Pilih mapel untuk melihat dan mengisi otomatis token aktif terbaru.";
+        return;
+      }
+      const [sCode, mName, tokVal] = val.split("|");
+      const kls = sCode.split("_").pop();
+      const latestTok = getActiveTokenForSlot(kls, mName, tokVal);
+      tokenInput.value = latestTok;
+      hint.innerHTML = `Mode Kroscek Soal Aktif: Token terbaru untuk <strong>${kls} • ${mName}</strong> adalah <code>${latestTok}</code> (terisi otomatis).`;
+    };
+
+    if (isTestUser) {
+      hint.textContent = "Mode Kroscek Soal Aktif: Akun test dapat masuk kapan saja dan token aktif otomatis terisi saat mapel dipilih.";
+    } else {
+      hint.textContent = "Pilih 1 mata ujian aktif. Setiap mapel memiliki token berbeda dari pengawas.";
+    }
   }
 
   // =========================================================================
@@ -1462,6 +1520,22 @@
     const lockKey = getExamLockStorageKey(currentStudent.nis, currentStudent.kelas, examState.mapel);
     localStorage.setItem(lockKey, "DONE");
 
+    try {
+      const localResults = JSON.parse(localStorage.getItem("cbt_atph_local_results") || "[]");
+      localResults.unshift({
+        Timestamp: new Date().toISOString(),
+        NIS: currentStudent.nis,
+        Nama: currentStudent.nama,
+        Kelas: currentStudent.kelas,
+        Mapel: examState.mapel,
+        Benar: benar,
+        "Total Soal": examState.questions.length,
+        Skor: skor,
+        Pelanggaran: examState.violations
+      });
+      localStorage.setItem("cbt_atph_local_results", JSON.stringify(localResults.slice(0, 200)));
+    } catch (e) {}
+
     if (activeApiUrl) {
       fetch(activeApiUrl, {
         method: "POST",
@@ -1562,5 +1636,554 @@
     ];
   }
 </script>
+
+<!-- MODAL DASHBOARD GURU / PENGAWAS (TOKEN AKTIF, REKAP NILAI, FILTER KELAS/SESI, & LOG) -->
+<div id="proctorModal" class="overlay-lock" style="background: rgba(15, 23, 42, 0.88);">
+  <div class="lock-card" style="max-width: 920px; max-height: 92vh; overflow-y: auto; border-top-color: #14532d; text-align: left;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid #e5e7eb; padding-bottom:10px; margin-bottom:14px;">
+      <div>
+        <h3 style="margin:0; color:#14532d; font-size:1.12rem;">Dashboard Guru &amp; Pengawas Ujian ATPH</h3>
+        <div style="font-size:0.78rem; color:#4b5563;">Kontrol Token Otomatis, Rekap Nilai Siswa, Filter Kelas/Sesi, &amp; Monitoring Pelanggaran</div>
+      </div>
+      <button type="button" class="btn-secondary" style="padding:6px 12px; font-size:0.8rem;" onclick="closeProctorModal()">Tutup</button>
+    </div>
+
+    <div id="proctorAuthBox">
+      <div class="form-group">
+        <label for="proctorDashPin">Masukkan PIN Pengawas</label>
+        <input type="password" id="proctorDashPin" placeholder="Masukkan PIN Pengawas (default: ATPH2026)" onkeydown="if(event.key==='Enter') loadProctorDashboard()" />
+      </div>
+      <button type="button" class="btn-primary" onclick="loadProctorDashboard()">Buka Dashboard</button>
+    </div>
+
+    <div id="proctorContentBox" class="hidden">
+      <!-- BAR AKSI & FILTER GLOBAL PER KELAS / SESI -->
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px; margin-bottom:14px;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:10px;">
+          <div>
+            <label for="filterKelasDash" style="font-size:0.76rem;">Filter Kelas</label>
+            <select id="filterKelasDash" style="padding:7px 9px; font-size:0.84rem;" onchange="applyProctorFilters()">
+              <option value="ALL">Semua Kelas (X, XI, XII ATPH)</option>
+              <option value="X ATPH">Kelas X ATPH</option>
+              <option value="XI ATPH">Kelas XI ATPH</option>
+              <option value="XII ATPH">Kelas XII ATPH</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterSesiDash" style="font-size:0.76rem;">Filter Hari / Sesi Jadwal</label>
+            <select id="filterSesiDash" style="padding:7px 9px; font-size:0.84rem;" onchange="applyProctorFilters()">
+              <option value="ALL">Semua Hari &amp; Sesi</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterMapelDash" style="font-size:0.76rem;">Filter Mata Pelajaran</label>
+            <select id="filterMapelDash" style="padding:7px 9px; font-size:0.84rem;" onchange="applyProctorFilters()">
+              <option value="ALL">Semua Mata Pelajaran</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterSearchDash" style="font-size:0.76rem;">Cari Nama / NIS Siswa</label>
+            <input type="text" id="filterSearchDash" placeholder="Ketik nama atau NIS..." style="padding:7px 9px; font-size:0.84rem;" oninput="applyProctorFilters()" />
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-primary" style="padding:7px 12px; font-size:0.8rem;" onclick="loadProctorDashboard()">Refresh Data Server</button>
+            <button type="button" class="btn-skip" style="padding:7px 12px; font-size:0.8rem;" onclick="regenerateAllTokens()">Acak Ulang Semua Token</button>
+          </div>
+          <button type="button" class="btn-outline" style="padding:7px 12px; font-size:0.8rem;" onclick="exportScoresCsv()">Export Rekap Nilai (CSV)</button>
+        </div>
+      </div>
+
+      <!-- TAB NAVIGASI DASHBOARD -->
+      <div style="display:flex; gap:8px; border-bottom:2px solid #e5e7eb; padding-bottom:8px; margin-bottom:14px; flex-wrap:wrap;">
+        <button type="button" id="tabBtnRekap" class="btn-primary" style="padding:7px 14px; font-size:0.82rem;" onclick="switchProctorTab('rekap')">Rekap Nilai Siswa</button>
+        <button type="button" id="tabBtnToken" class="btn-outline" style="padding:7px 14px; font-size:0.82rem;" onclick="switchProctorTab('token')">Token Aktif per Kelas/Sesi</button>
+        <button type="button" id="tabBtnLog" class="btn-outline" style="padding:7px 14px; font-size:0.82rem;" onclick="switchProctorTab('log')">Log Pelanggaran Layar</button>
+      </div>
+
+      <!-- TAB 1: REKAP NILAI SISWA -->
+      <div id="proctorTabRekap">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap:8px; margin-bottom:12px;">
+          <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:9px; padding:9px 11px;">
+            <div style="font-size:0.72rem; color:#065f46; font-weight:700;">Peserta Selesai</div>
+            <strong id="statTotalSelesai" style="font-size:1.1rem; color:#064e3b;">0</strong>
+          </div>
+          <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:9px; padding:9px 11px;">
+            <div style="font-size:0.72rem; color:#1e40af; font-weight:700;">Rata-rata Nilai</div>
+            <strong id="statAvgSkor" style="font-size:1.1rem; color:#1e3a8a;">0</strong>
+          </div>
+          <div style="background:#fefce8; border:1px solid #fde047; border-radius:9px; padding:9px 11px;">
+            <div style="font-size:0.72rem; color:#854d0e; font-weight:700;">Nilai Tertinggi</div>
+            <strong id="statMaxSkor" style="font-size:1.1rem; color:#713f12;">0</strong>
+          </div>
+          <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:9px; padding:9px 11px;">
+            <div style="font-size:0.72rem; color:#991b1b; font-weight:700;">Total Pelanggaran</div>
+            <strong id="statTotalViol" style="font-size:1.1rem; color:#7f1d1d;">0</strong>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto; border:1px solid #e5e7eb; border-radius:10px;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.81rem;">
+            <thead>
+              <tr style="background:#f3f5f2; text-align:left;">
+                <th style="padding:8px 9px; border-bottom:1px solid #d1d5db;">Waktu</th>
+                <th style="padding:8px 9px; border-bottom:1px solid #d1d5db;">NIS</th>
+                <th style="padding:8px 9px; border-bottom:1px solid #d1d5db;">Nama Siswa</th>
+                <th style="padding:8px 9px; border-bottom:1px solid #d1d5db;">Kelas</th>
+                <th style="padding:8px 9px; border-bottom:1px solid #d1d5db;">Mata Pelajaran</th>
+                <th style="padding:8px 9px; border-bottom:1px solid #d1d5db;">Benar</th>
+                <th style="padding:8px 9px; border-bottom:1px solid #d1d5db;">Skor</th>
+                <th style="padding:8px 9px; border-bottom:1px solid #d1d5db;">Pelanggaran</th>
+              </tr>
+            </thead>
+            <tbody id="proctorScoresTableBody">
+              <tr><td colspan="8" style="padding:12px; text-align:center; color:#6b7280;">Belum ada data nilai ujian masuk.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: DAFTAR TOKEN AKTIF -->
+      <div id="proctorTabToken" class="hidden">
+        <div style="overflow-x:auto; border:1px solid #e5e7eb; border-radius:10px;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.82rem;">
+            <thead>
+              <tr style="background:#f3f5f2; text-align:left;">
+                <th style="padding:8px 10px; border-bottom:1px solid #d1d5db;">Jadwal Sesi</th>
+                <th style="padding:8px 10px; border-bottom:1px solid #d1d5db;">Kelas</th>
+                <th style="padding:8px 10px; border-bottom:1px solid #d1d5db;">Mata Pelajaran</th>
+                <th style="padding:8px 10px; border-bottom:1px solid #d1d5db;">Token Aktif</th>
+                <th style="padding:8px 10px; border-bottom:1px solid #d1d5db;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="proctorTokenTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: LOG PELANGGARAN LAYAR -->
+      <div id="proctorTabLog" class="hidden">
+        <div id="proctorViolationList" style="font-size:0.81rem; background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:12px; max-height:260px; overflow-y:auto;">
+          Belum ada catatan pelanggaran layar.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let proctorPinVerified = "";
+  let cachedProctorTokens = [];
+  let cachedProctorResults = [];
+  let cachedProctorViolations = [];
+  let filteredProctorResults = [];
+
+  function initProctorFilterOptions() {
+    const sesiSel = document.getElementById("filterSesiDash");
+    const mapelSel = document.getElementById("filterMapelDash");
+    if (!sesiSel || !mapelSel) return;
+
+    const prevSesi = sesiSel.value;
+    const prevMapel = mapelSel.value;
+
+    sesiSel.innerHTML = '<option value="ALL">Semua Hari &amp; Sesi</option>';
+    const mapelSet = new Set();
+
+    JADWAL_SAS.forEach(d => {
+      const opt1 = document.createElement("option");
+      opt1.value = `${d.date}|S1`;
+      opt1.textContent = `${d.label} — Sesi 1 (07.30–09.00)`;
+      sesiSel.appendChild(opt1);
+
+      const opt2 = document.createElement("option");
+      opt2.value = `${d.date}|S2`;
+      opt2.textContent = `${d.label} — Sesi 2 (09.30–11.00)`;
+      sesiSel.appendChild(opt2);
+
+      ["X ATPH", "XI ATPH", "XII ATPH"].forEach(k => {
+        if (d.sesi1[k]) mapelSet.add(d.sesi1[k].mapel);
+        if (d.sesi2[k]) mapelSet.add(d.sesi2[k].mapel);
+      });
+    });
+
+    mapelSel.innerHTML = '<option value="ALL">Semua Mata Pelajaran</option>';
+    Array.from(mapelSet).sort().forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = m;
+      opt.textContent = m;
+      mapelSel.appendChild(opt);
+    });
+
+    if (prevSesi) sesiSel.value = prevSesi;
+    if (prevMapel) mapelSel.value = prevMapel;
+  }
+
+  function switchProctorTab(tabName) {
+    const tabs = {
+      rekap: { panel: "proctorTabRekap", btn: "tabBtnRekap" },
+      token: { panel: "proctorTabToken", btn: "tabBtnToken" },
+      log: { panel: "proctorTabLog", btn: "tabBtnLog" }
+    };
+    Object.keys(tabs).forEach(k => {
+      const p = document.getElementById(tabs[k].panel);
+      const b = document.getElementById(tabs[k].btn);
+      if (k === tabName) {
+        p.classList.remove("hidden");
+        b.className = "btn-primary";
+      } else {
+        p.classList.add("hidden");
+        b.className = "btn-outline";
+      }
+    });
+  }
+
+  function getScheduleMetaForClassMapel(kelas, mapel) {
+    const matches = [];
+    JADWAL_SAS.forEach(d => {
+      if (d.sesi1[kelas] && d.sesi1[kelas].mapel === mapel) {
+        matches.push({ sessionKey: `${d.date}|S1`, label: `${d.label} (Sesi 1)` });
+      }
+      if (d.sesi2[kelas] && d.sesi2[kelas].mapel === mapel) {
+        matches.push({ sessionKey: `${d.date}|S2`, label: `${d.label} (Sesi 2)` });
+      }
+    });
+    return matches;
+  }
+
+  function openProctorModal() {
+    initProctorFilterOptions();
+    document.getElementById("proctorModal").classList.add("active");
+    if (proctorPinVerified) {
+      loadProctorDashboard();
+    }
+  }
+
+  function closeProctorModal() {
+    document.getElementById("proctorModal").classList.remove("active");
+  }
+
+  function getLocalFallbackResults() {
+    try {
+      return JSON.parse(localStorage.getItem("cbt_atph_local_results") || "[]");
+    } catch (e) {
+      return [];
+    }
+  }
+
+  async function loadProctorDashboard() {
+    initProctorFilterOptions();
+    const pinInput = document.getElementById("proctorDashPin");
+    const pin = (pinInput.value.trim() || proctorPinVerified || "").trim();
+    if (!pin) {
+      alert("Masukkan PIN pengawas terlebih dahulu.");
+      return;
+    }
+
+    if (!activeApiUrl) {
+      if (pin !== PROCTOR_PIN) {
+        alert("PIN pengawas salah.");
+        return;
+      }
+      proctorPinVerified = pin;
+      document.getElementById("proctorAuthBox").classList.add("hidden");
+      document.getElementById("proctorContentBox").classList.remove("hidden");
+
+      const sampleRows = [];
+      const uniqueMap = {};
+      JADWAL_SAS.forEach(d => {
+        ["X ATPH", "XI ATPH", "XII ATPH"].forEach(k => {
+          [d.sesi1[k], d.sesi2[k]].forEach(slot => {
+            if (!slot) return;
+            const key = `${k}|${slot.mapel}`;
+            if (uniqueMap[key]) return;
+            uniqueMap[key] = true;
+            sampleRows.push({
+              kelas: k,
+              mapel: slot.mapel,
+              token: getActiveTokenForSlot(k, slot.mapel, slot.token)
+            });
+          });
+        });
+      });
+
+      cachedProctorTokens = sampleRows;
+      cachedProctorResults = getLocalFallbackResults();
+      cachedProctorViolations = [];
+      applyProctorFilters();
+      return;
+    }
+
+    try {
+      const res = await fetch(`${activeApiUrl}?action=proctor_dashboard&pin=${encodeURIComponent(pin)}&t=${Date.now()}`);
+      const data = await res.json();
+      if (data.status === "unauthorized") {
+        alert("PIN pengawas tidak valid.");
+        return;
+      }
+      if (data.status === "ok") {
+        proctorPinVerified = pin;
+        document.getElementById("proctorAuthBox").classList.add("hidden");
+        document.getElementById("proctorContentBox").classList.remove("hidden");
+        cachedProctorTokens = data.tokensList || [];
+        cachedProctorResults = (data.recentResults && data.recentResults.length > 0)
+          ? data.recentResults
+          : getLocalFallbackResults();
+        cachedProctorViolations = data.recentViolations || [];
+        applyProctorFilters();
+      }
+    } catch (e) {
+      alert("Gagal memuat dashboard pengawas dari server.");
+    }
+  }
+
+  function applyProctorFilters() {
+    const fKelas = document.getElementById("filterKelasDash").value;
+    const fSesi = document.getElementById("filterSesiDash").value;
+    const fMapel = document.getElementById("filterMapelDash").value;
+    const fSearch = document.getElementById("filterSearchDash").value.trim().toLowerCase();
+
+    const matchesSesi = (kelas, mapel) => {
+      if (fSesi === "ALL") return true;
+      const metas = getScheduleMetaForClassMapel(kelas, mapel);
+      return metas.some(m => m.sessionKey === fSesi);
+    };
+
+    // 1. Filter Rekap Nilai Siswa
+    filteredProctorResults = (cachedProctorResults || []).filter(r => {
+      const kls = String(r.Kelas || r.kelas || "").trim();
+      const mpl = String(r.Mapel || r.mapel || "").trim();
+      const nama = String(r.Nama || r.nama || "").toLowerCase();
+      const nis = String(r.NIS || r.nis || "").toLowerCase();
+
+      if (fKelas !== "ALL" && kls !== fKelas) return false;
+      if (fMapel !== "ALL" && mpl !== fMapel) return false;
+      if (!matchesSesi(kls, mpl)) return false;
+      if (fSearch && !nama.includes(fSearch) && !nis.includes(fSearch)) return false;
+      return true;
+    });
+    renderProctorScoresTable(filteredProctorResults);
+
+    // 2. Filter Daftar Token Aktif
+    const filteredTokens = (cachedProctorTokens || []).filter(item => {
+      if (fKelas !== "ALL" && item.kelas !== fKelas) return false;
+      if (fMapel !== "ALL" && item.mapel !== fMapel) return false;
+      if (!matchesSesi(item.kelas, item.mapel)) return false;
+      return true;
+    });
+    renderProctorTokenRows(filteredTokens);
+
+    // 3. Filter Log Pelanggaran
+    const filteredViol = (cachedProctorViolations || []).filter(v => {
+      const kls = String(v.Kelas || v.kelas || "").trim();
+      const mpl = String(v.Mapel || v.mapel || "").trim();
+      const nama = String(v.Nama || v.nama || "").toLowerCase();
+      const nis = String(v.NIS || v.nis || "").toLowerCase();
+      if (fKelas !== "ALL" && kls !== fKelas) return false;
+      if (fMapel !== "ALL" && mpl !== fMapel) return false;
+      if (!matchesSesi(kls, mpl)) return false;
+      if (fSearch && !nama.includes(fSearch) && !nis.includes(fSearch)) return false;
+      return true;
+    });
+    renderProctorViolations(filteredViol);
+  }
+
+  function renderProctorScoresTable(rows) {
+    const tbody = document.getElementById("proctorScoresTableBody");
+    const totalEl = document.getElementById("statTotalSelesai");
+    const avgEl = document.getElementById("statAvgSkor");
+    const maxEl = document.getElementById("statMaxSkor");
+    const violEl = document.getElementById("statTotalViol");
+
+    if (!rows || rows.length === 0) {
+      totalEl.textContent = "0";
+      avgEl.textContent = "0";
+      maxEl.textContent = "0";
+      violEl.textContent = "0";
+      tbody.innerHTML = '<tr><td colspan="8" style="padding:14px; text-align:center; color:#6b7280;">Belum ada data nilai siswa sesuai filter yang dipilih.</td></tr>';
+      return;
+    }
+
+    let sumSkor = 0;
+    let maxSkor = 0;
+    let sumViol = 0;
+
+    tbody.innerHTML = "";
+    rows.forEach(r => {
+      const tsRaw = r.Timestamp || r.submittedAt || "";
+      let timeDisplay = "-";
+      if (tsRaw) {
+        const d = new Date(tsRaw);
+        timeDisplay = !isNaN(d.getTime())
+          ? d.toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+          : String(tsRaw);
+      }
+
+      const nis = r.NIS || r.nis || "-";
+      const nama = r.Nama || r.nama || "-";
+      const kelas = r.Kelas || r.kelas || "-";
+      const mapel = r.Mapel || r.mapel || "-";
+      const benar = Number(r.Benar ?? r.benar ?? 0);
+      const totalSoal = Number(r["Total Soal"] ?? r.totalSoal ?? 40);
+      const skor = Number(r.Skor ?? r.skor ?? 0);
+      const viol = Number(r.Pelanggaran ?? r.violations ?? 0);
+
+      sumSkor += skor;
+      if (skor > maxSkor) maxSkor = skor;
+      sumViol += viol;
+
+      const skorColor = skor >= 75 ? "#14532d" : skor >= 60 ? "#92400e" : "#b91c1c";
+      const violBadge = viol > 0
+        ? `<span style="background:#fee2e2; color:#b91c1c; padding:2px 7px; border-radius:999px; font-weight:700;">${viol}x</span>`
+        : `<span style="color:#6b7280;">0</span>`;
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td style="padding:7px 9px; border-bottom:1px solid #e5e7eb; white-space:nowrap;">${timeDisplay}</td>
+        <td style="padding:7px 9px; border-bottom:1px solid #e5e7eb; font-family:monospace;">${nis}</td>
+        <td style="padding:7px 9px; border-bottom:1px solid #e5e7eb; font-weight:700;">${nama}</td>
+        <td style="padding:7px 9px; border-bottom:1px solid #e5e7eb;">${kelas}</td>
+        <td style="padding:7px 9px; border-bottom:1px solid #e5e7eb;">${mapel}</td>
+        <td style="padding:7px 9px; border-bottom:1px solid #e5e7eb;">${benar}/${totalSoal}</td>
+        <td style="padding:7px 9px; border-bottom:1px solid #e5e7eb; font-weight:800; color:${skorColor};">${skor}</td>
+        <td style="padding:7px 9px; border-bottom:1px solid #e5e7eb;">${violBadge}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    totalEl.textContent = rows.length;
+    avgEl.textContent = (sumSkor / rows.length).toFixed(1);
+    maxEl.textContent = maxSkor;
+    violEl.textContent = sumViol;
+  }
+
+  function exportScoresCsv() {
+    if (!filteredProctorResults || filteredProctorResults.length === 0) {
+      alert("Tidak ada data nilai pada filter saat ini untuk diekspor.");
+      return;
+    }
+    const headers = ["Timestamp", "NIS", "Nama", "Kelas", "Mapel", "Benar", "Total_Soal", "Skor", "Pelanggaran"];
+    const lines = [headers.join(",")];
+    filteredProctorResults.forEach(r => {
+      const row = [
+        `"${String(r.Timestamp || r.submittedAt || "").replace(/"/g, '""')}"`,
+        `"${String(r.NIS || r.nis || "").replace(/"/g, '""')}"`,
+        `"${String(r.Nama || r.nama || "").replace(/"/g, '""')}"`,
+        `"${String(r.Kelas || r.kelas || "").replace(/"/g, '""')}"`,
+        `"${String(r.Mapel || r.mapel || "").replace(/"/g, '""')}"`,
+        Number(r.Benar ?? r.benar ?? 0),
+        Number(r["Total Soal"] ?? r.totalSoal ?? 40),
+        Number(r.Skor ?? r.skor ?? 0),
+        Number(r.Pelanggaran ?? r.violations ?? 0)
+      ];
+      lines.push(row.join(","));
+    });
+
+    const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Rekap_Nilai_SAS_ATPH_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function renderProctorTokenRows(list) {
+    const tbody = document.getElementById("proctorTokenTableBody");
+    tbody.innerHTML = "";
+    if (!list || list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="padding:12px; text-align:center; color:#6b7280;">Tidak ada jadwal/token untuk filter kelas &amp; sesi yang dipilih.</td></tr>';
+      return;
+    }
+    list.forEach(item => {
+      serverTokens[`${item.kelas}|${item.mapel}`] = item.token;
+      const metas = getScheduleMetaForClassMapel(item.kelas, item.mapel);
+      const sesiInfoText = metas.length > 0 ? metas.map(m => m.label).join(", ") : "-";
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td style="padding:8px 10px; border-bottom:1px solid #e5e7eb; font-size:0.76rem; color:#374151;">${sesiInfoText}</td>
+        <td style="padding:8px 10px; border-bottom:1px solid #e5e7eb; font-weight:700;">${item.kelas}</td>
+        <td style="padding:8px 10px; border-bottom:1px solid #e5e7eb;">${item.mapel}</td>
+        <td style="padding:8px 10px; border-bottom:1px solid #e5e7eb; font-family:monospace; font-weight:800; color:#14532d; font-size:0.95rem;">${item.token}</td>
+        <td style="padding:8px 10px; border-bottom:1px solid #e5e7eb;">
+          <button type="button" class="btn-outline" style="padding:4px 9px; font-size:0.75rem;" onclick="regenerateSingleToken('${item.kelas.replace(/'/g, "\'")}','${item.mapel.replace(/'/g, "\'")}')">Acak Ulang</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+    if (currentStudent && isPreviewTestAccount(currentStudent)) {
+      populateLockedMapel(currentStudent.kelas);
+    }
+  }
+
+  function renderProctorViolations(rows) {
+    const box = document.getElementById("proctorViolationList");
+    if (!rows || rows.length === 0) {
+      box.textContent = "Belum ada catatan pelanggaran layar sesuai filter yang dipilih.";
+      return;
+    }
+    box.innerHTML = rows.slice(0, 30).map(r => {
+      return `<div style="margin-bottom:6px; border-bottom:1px dashed #fcd34d; padding-bottom:4px;">• <strong>${r.Nama || "-"}</strong> (${r.Kelas || "-"} • ${r.Mapel || "-"}) — ${r.Alasan || "-"}</div>`;
+    }).join("");
+  }
+
+  async function regenerateSingleToken(kelas, mapel) {
+    if (!activeApiUrl) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let tok = "";
+      for (let i = 0; i < 6; i++) tok += chars.charAt(Math.floor(Math.random() * chars.length));
+      serverTokens[`${kelas}|${mapel}`] = tok;
+      loadProctorDashboard();
+      return;
+    }
+    try {
+      const res = await fetch(activeApiUrl, {
+        method: "POST",
+        body: JSON.stringify({ action: "regenerate_token", pin: proctorPinVerified, kelas: kelas, mapel: mapel })
+      });
+      const data = await res.json();
+      if (data.status === "ok") {
+        if (data.tokens) serverTokens = data.tokens;
+        cachedProctorTokens = data.tokensList || cachedProctorTokens;
+        applyProctorFilters();
+      }
+    } catch (e) {
+      alert("Gagal mengacak ulang token.");
+    }
+  }
+
+  async function regenerateAllTokens() {
+    if (!confirm("Generate ulang seluruh token aktif sekarang?")) return;
+    if (!activeApiUrl) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      Object.keys(serverTokens).forEach(k => {
+        let tok = "";
+        for (let i = 0; i < 6; i++) tok += chars.charAt(Math.floor(Math.random() * chars.length));
+        serverTokens[k] = tok;
+      });
+      loadProctorDashboard();
+      return;
+    }
+    try {
+      const res = await fetch(activeApiUrl, {
+        method: "POST",
+        body: JSON.stringify({ action: "regenerate_token", pin: proctorPinVerified })
+      });
+      const data = await res.json();
+      if (data.status === "ok") {
+        if (data.tokens) serverTokens = data.tokens;
+        cachedProctorTokens = data.tokensList || cachedProctorTokens;
+        applyProctorFilters();
+      }
+    } catch (e) {
+      alert("Gagal mengacak ulang semua token.");
+    }
+  }
+</script>
+
 </body>
 </html>
