@@ -312,6 +312,17 @@
       font-weight: 700;
     }
 
+    .q-type-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
     .status-pill-q {
       padding: 3px 10px;
       border-radius: 999px;
@@ -558,7 +569,7 @@
         <span id="sesiBadge" class="badge warn">Memuat Jadwal...</span>
       </div>
     </div>
-    <!-- Tidak ada tombol Panel Pengawas di halaman siswa -->
+    <!-- Halaman Siswa Bersih Tanpa Tombol Panel Pengawas -->
   </div>
 </header>
 
@@ -574,7 +585,7 @@
 
     <div class="form-group">
       <label for="nisInput">NIS / NISN Siswa</label>
-      <input type="text" id="nisInput" placeholder="Contoh: 3102243371" inputmode="numeric" autocomplete="off" />
+      <input type="text" id="nisInput" placeholder="Masukkan NIS/NISN Anda" inputmode="numeric" autocomplete="off" />
       <div class="hint">Ketik NIS/NISN untuk validasi otomatis data siswa &amp; penguncian jadwal kelas.</div>
     </div>
 
@@ -633,7 +644,10 @@
       <!-- KOLOM KIRI: TAMPILAN SOAL 1 PER 1 -->
       <div class="card" style="margin-bottom:0;">
         <div class="question-header">
-          <span id="qNumberLabel">Soal No. 1 dari 10</span>
+          <div>
+            <span id="qNumberLabel">Soal No. 1 dari 40</span>
+            <span id="qTypeBadge" class="q-type-tag">Pilihan Ganda</span>
+          </div>
           <span id="qStatusBadge" class="status-pill-q pill-unanswered">Belum Dijawab</span>
         </div>
 
@@ -707,13 +721,13 @@
   // =========================================================================
   // 1. KONFIGURASI SERVER & KEAMANAN (ISI URL WEB APP APPS SCRIPT DI SINI)
   // =========================================================================
-  const DEFAULT_API_URL = ""; // https://script.google.com/macros/s/AKfycbwKsSN-jUQMpL9uWCG46_ChseFgCxOBVmZ5j0B7O2kP3hsRTG6xyZ5LkSkctg1VM5qo/exec
+  const DEFAULT_API_URL = ""; // <-- TEMPEL URL WEB APP APPS SCRIPT (.../exec) DI SINI
   const PROCTOR_PIN = "ATPH2026";
   const MAX_VIOLATIONS = 3;
   const STRICT_SCHEDULE_LOCK = true;
 
   // =========================================================================
-  // 2. DATA MASTER 18 SISWA ATPH & JADWAL RESMI SAS GANJIL TP 2026/2027
+  // 2. DATA MASTER SISWA ATPH & JADWAL RESMI SAS GANJIL TP 2026/2027
   // =========================================================================
   const LOCAL_STUDENTS = [
     { nis: "3102243371", nama: "AHMAD MUDZAQI FAUZAN", kelas: "X ATPH" },
@@ -820,8 +834,8 @@
     mapel: "",
     sesiLabel: "",
     questions: [],
-    answers: {},      // { indexSoal: "A" | "B" | "C" | "D" }
-    skipped: {},      // { indexSoal: true } -> penanda soal dilewati untuk dijawab kemudian
+    answers: {},
+    skipped: {},
     currentIndex: 0,
     secondsLeft: 90 * 60,
     timerId: null,
@@ -1010,7 +1024,7 @@
   }
 
   // =========================================================================
-  // 5. VALIDASI LOGIN & PENGACAKAN SOAL BERBASIS NIS
+  // 5. VALIDASI LOGIN & PENGACAKAN SOAL (MENDUKUNG PG 4 OPSI & BENAR/SALAH)
   // =========================================================================
   function seededShuffle(array, seedStr) {
     let seed = 0;
@@ -1062,26 +1076,57 @@
     const qKey = `${currentStudent.kelas}|${mapelName}`;
     let rawQuestions = serverQuestions[qKey] || serverQuestions[mapelName] || getFallbackSampleQuestions(mapelName, currentStudent.kelas);
 
-    const shuffledQuestions = seededShuffle(rawQuestions, `${currentStudent.nis}-${mapelName}`).map((q, idx) => {
-      const optionEntries = Object.entries(q.opsi);
-      const shuffledOpts = seededShuffle(optionEntries, `${currentStudent.nis}-Q${q.id || idx}`);
+    // Pisahkan soal PG dan soal Benar/Salah agar PG selalu di awal (1-30) dan Benar/Salah di akhir (31-40)
+    const pgList = [];
+    const bsList = [];
+
+    rawQuestions.forEach((q, idx) => {
+      // Filter otomatis hanya opsi yang tidak kosong (sehingga Opsi_C & Opsi_D kosong pada Benar/Salah tidak ikut tampil)
+      const validEntries = Object.entries(q.opsi || {}).filter(([_, val]) => val !== null && val !== undefined && String(val).trim() !== "");
+      const isTrueFalse = validEntries.length === 2 &&
+        validEntries.some(([_, v]) => String(v).trim().toLowerCase() === "benar") &&
+        validEntries.some(([_, v]) => String(v).trim().toLowerCase() === "salah");
+
+      if (isTrueFalse) {
+        bsList.push({ ...q, validEntries, isTrueFalse: true, origIdx: idx });
+      } else {
+        pgList.push({ ...q, validEntries, isTrueFalse: false, origIdx: idx });
+      }
+    });
+
+    const shuffledPg = seededShuffle(pgList, `${currentStudent.nis}-${mapelName}-PG`).map((q, idx) => {
+      const shuffledOpts = seededShuffle(q.validEntries, `${currentStudent.nis}-QPG${q.id || idx}`);
       const letters = ["A", "B", "C", "D", "E"];
       const mappedOptions = shuffledOpts.map((entry, optIdx) => ({
         displayKey: letters[optIdx],
         origKey: entry[0],
         text: entry[1]
       }));
-      return {
-        ...q,
-        mappedOptions
-      };
+      return { ...q, mappedOptions };
     });
+
+    const shuffledBs = seededShuffle(bsList, `${currentStudent.nis}-${mapelName}-BS`).map((q) => {
+      // Untuk Benar/Salah, pertahankan urutan Benar lalu Salah agar tidak membingungkan siswa
+      const orderedBs = [...q.validEntries].sort((a, b) => {
+        const va = String(a[1]).trim().toLowerCase();
+        return va === "benar" ? -1 : 1;
+      });
+      const letters = ["A", "B"];
+      const mappedOptions = orderedBs.map((entry, optIdx) => ({
+        displayKey: letters[optIdx],
+        origKey: entry[0],
+        text: entry[1]
+      }));
+      return { ...q, mappedOptions };
+    });
+
+    const finalQuestions = [...shuffledPg, ...shuffledBs];
 
     examState = {
       active: true,
       mapel: mapelName,
       sesiLabel: sessionCode,
-      questions: shuffledQuestions,
+      questions: finalQuestions,
       answers: {},
       skipped: {},
       currentIndex: 0,
@@ -1228,8 +1273,8 @@
     const isSkipped = Boolean(examState.skipped[idx]);
 
     document.getElementById("qNumberLabel").textContent = `Soal No. ${idx + 1} dari ${total}`;
+    document.getElementById("qTypeBadge").textContent = q.isTrueFalse ? "Benar / Salah" : "Pilihan Ganda";
 
-    // Badge status soal aktif (Sudah Dijawab / Dilewati / Belum Dijawab)
     const statusBadge = document.getElementById("qStatusBadge");
     if (isSkipped) {
       statusBadge.textContent = "Dilewati (Jawab Kemudian)";
@@ -1242,7 +1287,6 @@
       statusBadge.className = "status-pill-q pill-unanswered";
     }
 
-    // Ubah tampilan tombol Lewati sesuai status soal saat ini
     const btnSkip = document.getElementById("btnSkip");
     if (isSkipped) {
       btnSkip.textContent = "✓ Ditandai Dilewati";
@@ -1276,7 +1320,6 @@
 
   function selectAnswer(qIndex, origKey) {
     examState.answers[qIndex] = origKey;
-    // Jika sebelumnya ditandai dilewati lalu siswa memilih jawaban, otomatis ubah status menjadi Sudah Dijawab
     if (examState.skipped[qIndex]) {
       delete examState.skipped[qIndex];
     }
@@ -1287,10 +1330,8 @@
     const idx = examState.currentIndex;
     const total = examState.questions.length;
 
-    // Tandai soal ini sebagai "Dilewati untuk dijawab kemudian"
     examState.skipped[idx] = true;
 
-    // Otomatis lanjut ke soal berikutnya jika belum di soal terakhir
     if (idx < total - 1) {
       examState.currentIndex += 1;
     }
@@ -1433,12 +1474,12 @@
     if (currentStudent) populateLockedMapel(currentStudent.kelas);
   }
 
-  // Contoh soal cadangan jika server belum dihubungkan
+  // Contoh soal cadangan jika server belum dihubungkan (3 PG + 2 Benar/Salah)
   function getFallbackSampleQuestions(mapel, kelas) {
     return [
       {
         id: 1,
-        tanya: `[Contoh Soal ${mapel} - ${kelas}] Manakah faktor utama yang memengaruhi perkecambahan benih tanaman hortikultura?`,
+        tanya: `[Contoh PG ${mapel} - ${kelas}] Manakah faktor utama yang memengaruhi perkecambahan benih tanaman hortikultura?`,
         opsi: {
           A: "Air, suhu, oksigen, dan viabilitas benih",
           B: "Warna pot dan merek pupuk kimia",
@@ -1449,7 +1490,7 @@
       },
       {
         id: 2,
-        tanya: `[Contoh Soal ${mapel} - ${kelas}] Tindakan sanitasi lahan sebelum penanaman bertujuan untuk...`,
+        tanya: `[Contoh PG ${mapel} - ${kelas}] Tindakan sanitasi lahan sebelum penanaman bertujuan untuk...`,
         opsi: {
           A: "Menambah populasi gulma di bedengan",
           B: "Memutus siklus hidup hama dan patogen penyakit tanaman",
@@ -1460,18 +1501,7 @@
       },
       {
         id: 3,
-        tanya: `[Contoh Soal ${mapel} - ${kelas}] Pengolahan tanah pertama (pembajakan) pada budidaya tanaman pangan berfungsi untuk...`,
-        opsi: {
-          A: "Memadatkan lapisan olah tanah",
-          B: "Membalik tanah dan memperbaiki aerasi serta drainase",
-          C: "Menghilangkan seluruh unsur hara makro",
-          D: "Mengeringkan akar tanaman utama"
-        },
-        kunci: "B"
-      },
-      {
-        id: 4,
-        tanya: `[Contoh Soal ${mapel} - ${kelas}] Pupuk yang memiliki kandungan unsur Nitrogen (N) tinggi umumnya digunakan pada fase...`,
+        tanya: `[Contoh PG ${mapel} - ${kelas}] Pupuk yang memiliki kandungan unsur Nitrogen (N) tinggi umumnya digunakan pada fase...`,
         opsi: {
           A: "Pertumbuhan vegetatif (daun dan batang)",
           B: "Pemasakan buah menjelang panen",
@@ -1481,13 +1511,24 @@
         kunci: "A"
       },
       {
-        id: 5,
-        tanya: `[Contoh Soal ${mapel} - ${kelas}] Pengendalian Hama Terpadu (PHT) mengutamakan penggunaan pestisida kimia sebagai...`,
+        id: 4,
+        tanya: `[Contoh Benar/Salah ${mapel} - ${kelas}] Pengolahan tanah pertama bertujuan membalik lapisan tanah dan memperbaiki aerasi.`,
         opsi: {
-          A: "Langkah pertama sebelum pengamatan lahan",
-          B: "Alternatif terakhir apabila populasi hama melewati ambang ekonomi",
-          C: "Satu-satunya cara pencegahan setiap hari",
-          D: "Pengganti pemupukan dasar"
+          A: "Benar",
+          B: "Salah",
+          C: "",
+          D: ""
+        },
+        kunci: "A"
+      },
+      {
+        id: 5,
+        tanya: `[Contoh Benar/Salah ${mapel} - ${kelas}] Pestisida kimia harus selalu disemprotkan setiap hari meskipun tidak ada serangan hama.`,
+        opsi: {
+          A: "Benar",
+          B: "Salah",
+          C: "",
+          D: ""
         },
         kunci: "B"
       }
