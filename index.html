@@ -730,6 +730,7 @@
   // 2. DATA MASTER SISWA ATPH & JADWAL RESMI SAS GANJIL TP 2026/2027
   // =========================================================================
   const LOCAL_STUDENTS = [
+    { nis: "999999", nama: "AKUN UJI COBA (PREVIEW)", kelas: "X ATPH" },
     { nis: "3102243371", nama: "AHMAD MUDZAQI FAUZAN", kelas: "X ATPH" },
     { nis: "0091620135", nama: "GURFATA NAFIS AZZAM", kelas: "X ATPH" },
     { nis: "0111008743", nama: "M. SURYA ADITYA", kelas: "X ATPH" },
@@ -968,7 +969,7 @@
     const namaEl = document.getElementById("namaInput");
     const kelasEl = document.getElementById("kelasInput");
 
-    const found = serverStudents.find(s => String(s.nis).trim() === nisVal);
+    const found = serverStudents.find(s => String(s.nis).trim().toUpperCase() === nisVal.toUpperCase());
     if (found) {
       currentStudent = found;
       namaEl.value = found.nama;
@@ -1003,10 +1004,14 @@
       return;
     }
 
+    const isTestUser = currentStudent && (currentStudent.nis === "999999" || String(currentStudent.nis).toUpperCase().startsWith("TEST"));
+    const targetClasses = isTestUser ? ["X ATPH", "XI ATPH", "XII ATPH"] : [kelas];
     const allSlots = [];
     JADWAL_SAS.forEach(d => {
-      if (d.sesi1[kelas]) allSlots.push({ key: `${d.date}_S1`, label: `${d.sesi1[kelas].mapel} (${d.label} - Sesi 1)`, mapel: d.sesi1[kelas].mapel, token: d.sesi1[kelas].token });
-      if (d.sesi2[kelas]) allSlots.push({ key: `${d.date}_S2`, label: `${d.sesi2[kelas].mapel} (${d.label} - Sesi 2)`, mapel: d.sesi2[kelas].mapel, token: d.sesi2[kelas].token });
+      targetClasses.forEach(kls => {
+        if (d.sesi1[kls]) allSlots.push({ key: `${d.date}_S1_${kls}`, kelasOverride: kls, label: `${kls} • ${d.sesi1[kls].mapel} (${d.label} - Sesi 1)`, mapel: d.sesi1[kls].mapel, token: d.sesi1[kls].token });
+        if (d.sesi2[kls]) allSlots.push({ key: `${d.date}_S2_${kls}`, kelasOverride: kls, label: `${kls} • ${d.sesi2[kls].mapel} (${d.label} - Sesi 2)`, mapel: d.sesi2[kls].mapel, token: d.sesi2[kls].token });
+      });
     });
 
     const placeholder = document.createElement("option");
@@ -1057,6 +1062,10 @@
     }
 
     const [sessionCode, mapelName, defaultToken] = mapelRaw.split("|");
+    if (sessionCode.endsWith("_X ATPH") || sessionCode.endsWith("_XI ATPH") || sessionCode.endsWith("_XII ATPH")) {
+      currentStudent.kelas = sessionCode.split("_").pop();
+      document.getElementById("kelasInput").value = currentStudent.kelas;
+    }
     const inputToken = document.getElementById("tokenInput").value.trim().toUpperCase();
 
     const serverTokKey = `${currentStudent.kelas}|${mapelName}`;
@@ -1067,8 +1076,9 @@
       return;
     }
 
+    const isTestAccount = currentStudent.nis === "999999" || String(currentStudent.nis).toUpperCase().startsWith("TEST");
     const lockKey = getExamLockStorageKey(currentStudent.nis, currentStudent.kelas, mapelName);
-    if (localStorage.getItem(lockKey) === "DONE") {
+    if (!isTestAccount && localStorage.getItem(lockKey) === "DONE") {
       alert(`Anda sudah menyelesaikan ujian ${mapelName}. Akses dikunci untuk mencegah pengerjaan ganda.`);
       return;
     }
