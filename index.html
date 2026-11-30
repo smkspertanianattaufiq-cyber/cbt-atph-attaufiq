@@ -695,7 +695,7 @@
   <div class="lock-card">
     <h3 id="lockTitle">PERINGATAN KEAMANAN UJIAN!</h3>
     <p id="lockMessage" style="font-size:0.9rem; margin-bottom:14px;">
-      Anda terdeteksi meninggalkan layar ujian / berpindah tab atau aplikasi. Aktivitas ini dicatat otomatis ke laporan pengawas.
+      Anda terdeteksi meninggalkan layar ujian / berpindah tab atau aplikasi lain. Aktivitas ini dicatat otomatis ke laporan pengawas.
     </p>
     <div id="unlockPinGroup" class="form-group hidden" style="text-align:left;">
       <label for="unlockPinInput">Ujian Terkunci! Minta Pengawas Memasukkan PIN:</label>
@@ -910,7 +910,7 @@
       connBadge.textContent = "Koneksi Terputus";
       connBadge.className = "badge danger";
       serverAlert.className = "alert-box alert-danger";
-      serverAlert.textContent = "Gagal terhubung ke server ujian. Periksa koneksi internet Anda lalu tekan Muat Ulang Mapel & Soal.";
+      serverAlert.innerHTML = 'Gagal terhubung ke server ujian. Pastikan Web App Google Apps Script sudah di-<strong>Deploy</strong> dengan akses <strong>Anyone</strong> dan URL <code>/exec</code> valid, lalu tekan <strong>Muat Ulang Mapel &amp; Soal</strong>.';
       serverAlert.classList.remove("hidden");
     }
 

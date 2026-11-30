@@ -213,7 +213,6 @@
     </div>
     <div style="display:flex; gap:8px; align-items:center;">
       <button type="button" id="btnLockPortal" class="btn-danger hidden" style="padding:7px 12px; font-size:0.78rem;" onclick="logoutGuru()">Kunci Portal</button>
-      <a href="index.html" style="text-decoration:none;"><button type="button" class="btn-outline" style="background:#ffffff; padding:7px 12px; font-size:0.78rem;">Buka Portal Siswa</button></a>
     </div>
   </div>
 </header>
@@ -466,23 +465,24 @@
     document.getElementById("statusBanner").classList.add("hidden");
   }
 
-  function loginGuru() {
+  async function loginGuru() {
     const pin = document.getElementById("guruPinInput").value.trim();
     if (!pin) {
       showBanner("error", "Masukkan PIN Guru/Pengawas terlebih dahulu.");
       return;
     }
     if (pin !== DEFAULT_GURU_PIN) {
-      showBanner("error", "PIN Guru/Pengawas salah.");
+      showBanner("error", "PIN Guru/Pengawas salah. Gunakan PIN: ATPH2026");
       return;
     }
+
     verifiedPin = pin;
     sessionStorage.setItem("cbt_guru_pin", pin);
     hideBanner();
     document.getElementById("authCard").classList.add("hidden");
     document.getElementById("mainPortalArea").classList.remove("hidden");
     document.getElementById("btnLockPortal").classList.remove("hidden");
-    syncFromAppsScript(false);
+    await syncFromAppsScript(false);
   }
 
   function logoutGuru() {
@@ -643,7 +643,11 @@
         hideBanner();
       }
     } catch (err) {
-      showBanner("error", `Gagal sinkronisasi: ${err.message || err}`);
+      const msg = String(err && err.message ? err.message : err);
+      showBanner(
+        "error",
+        `Gagal terhubung ke server Apps Script (${msg}). Pastikan Deployment Apps Script diatur ke "Who has access: Anyone" dan sudah di-Deploy versi baru (/exec), atau periksa URL di tab Pengaturan Apps Script.`
+      );
     }
   }
 
