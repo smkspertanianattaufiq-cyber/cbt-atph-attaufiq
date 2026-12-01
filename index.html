@@ -17,6 +17,8 @@
       --success-text: #166534;
       --danger-bg: #fee2e2;
       --danger-text: #991b1b;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
@@ -32,9 +34,9 @@
       padding: 5px 12px;
       border-radius: 999px;
     }
-    .badge.warn { background: #fef3c7; color: #92400e; }
-    .badge.err { background: #fee2e2; color: #991b1b; }
-    main { max-width: 840px; margin: 28px auto; padding: 0 16px; }
+    .badge.warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge.err { background: var(--danger-bg); color: var(--danger-text); }
+    main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
     .card {
       background: var(--card);
       border-radius: 14px;
@@ -69,8 +71,8 @@
     button {
       border: none;
       border-radius: 8px;
-      padding: 11px 18px;
-      font-size: 14px;
+      padding: 10px 16px;
+      font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -78,6 +80,10 @@
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
     .btn-secondary { background: #374151; color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+    .btn-outline:hover { border-color: var(--primary); background: #f0fdf4; }
+    .btn-outline:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-warn { background: #d97706; color: #fff; }
     .alert {
       padding: 12px 14px;
       border-radius: 8px;
@@ -88,6 +94,8 @@
     }
     .alert.error { background: var(--danger-bg); color: var(--danger-text); display: block; }
     .alert.success { background: var(--success-bg); color: var(--success-text); display: block; }
+
+    /* Exam Top Header */
     .exam-header {
       display: flex;
       justify-content: space-between;
@@ -99,48 +107,176 @@
       margin-bottom: 16px;
     }
     .timer-box {
-      background: #fef3c7;
-      color: #92400e;
+      background: var(--warn-bg);
+      color: var(--warn-text);
       font-weight: 800;
       padding: 8px 14px;
       border-radius: 8px;
       font-size: 15px;
     }
-    .progress-bar-wrap {
-      background: #e5e7eb;
-      border-radius: 999px;
-      height: 10px;
-      overflow: hidden;
-      margin-bottom: 18px;
+
+    /* Status Counters Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
     }
-    .progress-bar-fill {
-      background: var(--primary);
-      height: 100%;
-      width: 0%;
-      transition: width 0.25s ease;
+    @media (max-width: 640px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
     }
-    .soal-item {
+    .stat-box {
       border: 1px solid #e5e7eb;
       border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 16px;
+      padding: 10px 12px;
+      text-align: center;
+      background: #f9fafb;
+    }
+    .stat-box .stat-val { font-size: 20px; font-weight: 800; line-height: 1.2; }
+    .stat-box .stat-lbl { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+    .stat-total .stat-val { color: #1e3a8a; }
+    .stat-done { background: #f0fdf4; border-color: #bbf7d0; }
+    .stat-done .stat-val { color: #15803d; }
+    .stat-skip { background: #fffbeb; border-color: #fde68a; }
+    .stat-skip .stat-val { color: #b45309; }
+    .stat-viol { background: #fef2f2; border-color: #fecaca; }
+    .stat-viol .stat-val { color: #b91c1c; }
+
+    /* Question Number Navigator */
+    .nav-panel {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 18px;
+    }
+    .nav-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #374151;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .nav-legend span { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; font-weight: 600; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .dot-curr { background: #1d4ed8; }
+    .dot-done { background: #16a34a; }
+    .dot-skip { background: #f59e0b; }
+    .dot-empty { background: #e5e7eb; border: 1px solid #9ca3af; }
+
+    .nav-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .nav-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-btn.answered {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+    .nav-btn.skipped {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+    .nav-btn.active {
+      background: #1d4ed8 !important;
+      border-color: #1e40af !important;
+      color: #fff !important;
+      box-shadow: 0 0 0 2px rgba(29,78,216,0.25);
+    }
+
+    /* Single Question Card */
+    .soal-single-card {
+      border: 1.5px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 20px;
       background: #fafafa;
     }
-    .soal-teks { font-weight: 600; margin-bottom: 12px; line-height: 1.5; }
+    .soal-top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .soal-badge-status {
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .soal-badge-status.done { background: #dcfce7; color: #166534; }
+    .soal-badge-status.skip { background: #fef3c7; color: #92400e; }
+    .soal-teks { font-size: 15.5px; font-weight: 600; margin-bottom: 16px; line-height: 1.6; }
     .opsi-label {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
-      padding: 9px 12px;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      margin-bottom: 8px;
+      gap: 11px;
+      padding: 11px 14px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 9px;
+      margin-bottom: 10px;
       background: #fff;
       cursor: pointer;
       font-weight: 500;
+      transition: all 0.15s ease;
     }
     .opsi-label:hover { border-color: var(--primary); background: #f0fdf4; }
+    .opsi-label.selected { border-color: var(--primary); background: #dcfce7; font-weight: 700; }
     .opsi-label input { width: auto; margin-top: 3px; }
+
+    .exam-nav-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    /* Violation Warning Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    .modal-card {
+      background: #fff;
+      max-width: 440px;
+      width: 100%;
+      border-radius: 14px;
+      padding: 24px;
+      border-top: 6px solid #dc2626;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -148,7 +284,7 @@
 
 <header>
   <h1>PORTAL UJIAN SISWA ATPH — SMK PERTANIAN AT-TAUFIQ</h1>
-  <p>Agribisnis Tanaman Pangan dan Hortikultura (ATPH) • CBT Lengkap Semua Tingkat & Mata Pelajaran</p>
+  <p>Agribisnis Tanaman Pangan dan Hortikultura (ATPH) • Mode Fokus 1 Soal per Halaman</p>
   <div class="badges">
     <span id="statusBadge" class="badge warn">Menghubungkan...</span>
     <span id="jadwalBadge" class="badge">Memuat jadwal...</span>
@@ -156,6 +292,7 @@
 </header>
 
 <main>
+  <!-- HALAMAN LOGIN -->
   <section id="loginView" class="card">
     <h2 style="margin-top:0;">Masuk Ujian CBT</h2>
     <div id="jadwalInfoBar" class="info-bar">Memeriksa jadwal ujian aktif...</div>
@@ -163,7 +300,7 @@
     <div class="field">
       <label for="inputNisn">NIS / NISN Siswa</label>
       <input type="text" id="inputNisn" placeholder="Ketik NIS atau NISN (contoh: 0091620135)" autocomplete="off" />
-      <div class="hint">Otomatis memfilter mata pelajaran sesuai kelas Anda & aman saat berpindah tab.</div>
+      <div class="hint">Otomatis memfilter mata pelajaran sesuai kelas Anda.</div>
     </div>
 
     <div class="field">
@@ -194,6 +331,7 @@
     <div id="loginAlert" class="alert"></div>
   </section>
 
+  <!-- HALAMAN UJIAN (1 SOAL PER HALAMAN) -->
   <section id="examView" class="card hidden">
     <div class="exam-header">
       <div>
@@ -203,21 +341,57 @@
       <div class="timer-box">Sisa Waktu: <span id="timerText">90:00</span></div>
     </div>
 
-    <div style="font-size:12.5px; font-weight:600; margin-bottom:6px; color:#374151;">
-      Progres Pengerjaan: <span id="progressText">0 / 0 soal terjawab</span>
-    </div>
-    <div class="progress-bar-wrap">
-      <div id="progressFill" class="progress-bar-fill"></div>
+    <!-- 4 INDIKATOR STATUS REAL-TIME -->
+    <div class="stats-grid">
+      <div class="stat-box stat-total">
+        <div class="stat-val" id="statTotal">0</div>
+        <div class="stat-lbl">Jumlah Seluruh Soal</div>
+      </div>
+      <div class="stat-box stat-done">
+        <div class="stat-val" id="statDone">0</div>
+        <div class="stat-lbl">Sudah Dikerjakan</div>
+      </div>
+      <div class="stat-box stat-skip">
+        <div class="stat-val" id="statSkip">0</div>
+        <div class="stat-lbl">Soal Dilewati</div>
+      </div>
+      <div class="stat-box stat-viol">
+        <div class="stat-val" id="statViol">0 / 5</div>
+        <div class="stat-lbl">Pelanggaran Pindah Tab</div>
+      </div>
     </div>
 
-    <div id="soalContainer"></div>
-
-    <div class="btn-row">
-      <button id="btnKirim" class="btn-primary" type="button">Kirim Jawaban Ujian</button>
+    <!-- NAVIGASI NOMOR SOAL -->
+    <div class="nav-panel">
+      <div class="nav-title">
+        <span>Navigasi Nomor Soal:</span>
+        <div class="nav-legend">
+          <span><i class="dot dot-curr"></i> Aktif</span>
+          <span><i class="dot dot-done"></i> Dijawab</span>
+          <span><i class="dot dot-skip"></i> Dilewati</span>
+          <span><i class="dot dot-empty"></i> Belum dibuka</span>
+        </div>
+      </div>
+      <div id="navGrid" class="nav-grid"></div>
     </div>
+
+    <!-- KARTU 1 SOAL AKTIF -->
+    <div id="singleSoalContainer" class="soal-single-card"></div>
+
+    <!-- TOMBOL NAVIGASI BAWAH -->
+    <div class="exam-nav-footer">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="btnPrev" class="btn-outline" type="button">← Sebelumnya</button>
+        <button id="btnSkip" class="btn-warn" type="button">Lewati Soal →</button>
+        <button id="btnNext" class="btn-primary" type="button">Selanjutnya →</button>
+      </div>
+      <button id="btnKirim" class="btn-primary" style="background:#0f766e;" type="button">Kirim Jawaban Ujian</button>
+    </div>
+
     <div id="examAlert" class="alert"></div>
   </section>
 
+  <!-- HALAMAN HASIL -->
   <section id="resultView" class="card hidden">
     <h2 style="margin-top:0; color:#14532d;">Ujian Selesai & Tersimpan</h2>
     <div id="resultSummary" style="line-height:1.8; font-size:15px;"></div>
@@ -227,16 +401,30 @@
   </section>
 </main>
 
-<script>
-  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwcE7GeM03FppwHtJOrttARUpL_KV50ot9Esj8CSNtJINUhxrJSmZoD8J5iAH3oCIw1/exec';
+<!-- MODAL PERINGATAN PELANGGARAN -->
+<div id="violationModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <h3 style="margin-top:0; color:#b91c1c;">⚠️ Peringatan Pelanggaran Ujian!</h3>
+    <p id="violationModalText" style="font-size:14px; line-height:1.55; margin-bottom:16px;"></p>
+    <button type="button" class="btn-primary" style="width:100%; background:#dc2626;" onclick="tutupModalPelanggaran()">
+      Saya Mengerti & Kembali ke Ujian
+    </button>
+  </div>
+</div>
 
-  const DRAFT_KEY = 'cbt_attaufiq_draft_v5';
-  const EXAM_STATE_KEY = 'cbt_attaufiq_exam_v5';
+<script>
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwnEg3ZJfToWtSN2o275mKlG8kT6_odWnHO57Wsc12nfYaQg0gh_wN3xezORzg1BBGY/exec';
+
+  const DRAFT_KEY = 'cbt_attaufiq_draft_v6';
+  const EXAM_STATE_KEY = 'cbt_attaufiq_exam_v6';
+  const MAX_VIOLATIONS = 5;
 
   let masterSiswa = [];
   let masterJadwal = [];
   let activeExam = null;
   let timerInterval = null;
+  let lastViolationTime = 0;
+  let isSubmitting = false;
 
   const el = {
     statusBadge: document.getElementById('statusBadge'),
@@ -256,13 +444,21 @@
     examMapelTitle: document.getElementById('examMapelTitle'),
     examStudentMeta: document.getElementById('examStudentMeta'),
     timerText: document.getElementById('timerText'),
-    progressText: document.getElementById('progressText'),
-    progressFill: document.getElementById('progressFill'),
-    soalContainer: document.getElementById('soalContainer'),
+    statTotal: document.getElementById('statTotal'),
+    statDone: document.getElementById('statDone'),
+    statSkip: document.getElementById('statSkip'),
+    statViol: document.getElementById('statViol'),
+    navGrid: document.getElementById('navGrid'),
+    singleSoalContainer: document.getElementById('singleSoalContainer'),
+    btnPrev: document.getElementById('btnPrev'),
+    btnSkip: document.getElementById('btnSkip'),
+    btnNext: document.getElementById('btnNext'),
     btnKirim: document.getElementById('btnKirim'),
     examAlert: document.getElementById('examAlert'),
     resultSummary: document.getElementById('resultSummary'),
-    btnKembaliAwal: document.getElementById('btnKembaliAwal')
+    btnKembaliAwal: document.getElementById('btnKembaliAwal'),
+    violationModal: document.getElementById('violationModal'),
+    violationModalText: document.getElementById('violationModalText')
   };
 
   function normId(val) {
@@ -277,6 +473,12 @@
       const t = part.trim();
       return t && (kSiswa === t || kSiswa.startsWith(t + ' '));
     });
+  }
+
+  function saveExamState() {
+    if (activeExam) {
+      sessionStorage.setItem(EXAM_STATE_KEY, JSON.stringify(activeExam));
+    }
   }
 
   function callGasJsonp(paramsObj) {
@@ -447,7 +649,7 @@
         el.jadwalInfoBar.textContent = 'Belum ada mata pelajaran aktif. Aktifkan di Portal Guru.';
       } else {
         el.jadwalBadge.textContent = `${masterJadwal.length} Mapel Aktif`;
-        el.jadwalInfoBar.textContent = `Tersedia ${masterJadwal.length} mata pelajaran aktif. Masukkan NIS/NISN untuk melihat jadwal kelas Anda.`;
+        el.jadwalInfoBar.textContent = `Tersedia ${masterJadwal.length} mata pelajaran aktif. Maksimal pelanggaran pindah tab: ${MAX_VIOLATIONS} kali.`;
       }
 
       renderMapelOptions(el.inputKelas.value);
@@ -486,9 +688,13 @@
         jadwal: data.jadwal,
         soal: data.soal,
         jawaban: {},
+        skipped: {},
+        visited: { 0: true },
+        currentIndex: 0,
+        violations: 0,
         endTime: Date.now() + ((Number(data.jadwal.durasiMenit) || 90) * 60 * 1000)
       };
-      sessionStorage.setItem(EXAM_STATE_KEY, JSON.stringify(activeExam));
+      saveExamState();
       renderExamView();
     } catch (err) {
       showAlert(el.loginAlert, 'Gagal memuat soal: ' + err.message);
@@ -498,17 +704,146 @@
     }
   }
 
-  function updateProgress() {
+  function updateCountersAndNav() {
     if (!activeExam) return;
     const total = activeExam.soal.length;
     const done = Object.keys(activeExam.jawaban).length;
-    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-    el.progressText.textContent = `${done} / ${total} soal terjawab (${pct}%)`;
-    el.progressFill.style.width = `${pct}%`;
+
+    let skipCount = 0;
+    activeExam.soal.forEach((item, idx) => {
+      const noKey = String(item.no);
+      const isAnswered = Boolean(activeExam.jawaban[noKey]);
+      const isSkippedOrVisited = Boolean(activeExam.skipped[noKey] || activeExam.visited[idx]);
+      if (!isAnswered && isSkippedOrVisited && idx !== activeExam.currentIndex) {
+        skipCount++;
+      }
+    });
+
+    el.statTotal.textContent = total;
+    el.statDone.textContent = done;
+    el.statSkip.textContent = skipCount;
+    el.statViol.textContent = `${activeExam.violations} / ${MAX_VIOLATIONS}`;
+
+    el.navGrid.innerHTML = '';
+    activeExam.soal.forEach((item, idx) => {
+      const noKey = String(item.no);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'nav-btn';
+      btn.textContent = idx + 1;
+
+      if (activeExam.jawaban[noKey]) {
+        btn.classList.add('answered');
+      } else if (activeExam.skipped[noKey] || (activeExam.visited[idx] && idx !== activeExam.currentIndex)) {
+        btn.classList.add('skipped');
+      }
+      if (idx === activeExam.currentIndex) {
+        btn.classList.add('active');
+      }
+
+      btn.addEventListener('click', () => {
+        markCurrentVisitedOrSkipped();
+        goToSoal(idx);
+      });
+      el.navGrid.appendChild(btn);
+    });
+
+    el.btnPrev.disabled = activeExam.currentIndex <= 0;
+    el.btnNext.disabled = activeExam.currentIndex >= total - 1;
+  }
+
+  function markCurrentVisitedOrSkipped() {
+    if (!activeExam) return;
+    const idx = activeExam.currentIndex;
+    const item = activeExam.soal[idx];
+    if (!item) return;
+    activeExam.visited[idx] = true;
+    const noKey = String(item.no);
+    if (!activeExam.jawaban[noKey]) {
+      activeExam.skipped[noKey] = true;
+    }
+  }
+
+  function goToSoal(index) {
+    if (!activeExam) return;
+    const maxIdx = activeExam.soal.length - 1;
+    activeExam.currentIndex = Math.max(0, Math.min(maxIdx, index));
+    activeExam.visited[activeExam.currentIndex] = true;
+    saveExamState();
+    renderSingleSoal();
+  }
+
+  function renderSingleSoal() {
+    if (!activeExam) return;
+    const idx = activeExam.currentIndex;
+    const item = activeExam.soal[idx];
+    const noKey = String(item.no);
+    const selectedAns = activeExam.jawaban[noKey] || '';
+
+    updateCountersAndNav();
+
+    el.singleSoalContainer.innerHTML = '';
+
+    const topMeta = document.createElement('div');
+    topMeta.className = 'soal-top-meta';
+
+    const titleSpan = document.createElement('span');
+    titleSpan.textContent = `Soal Nomor ${idx + 1} dari ${activeExam.soal.length}`;
+
+    const statusBadge = document.createElement('span');
+    statusBadge.className = 'soal-badge-status';
+    if (selectedAns) {
+      statusBadge.textContent = `Sudah Dijawab (${selectedAns})`;
+      statusBadge.classList.add('done');
+    } else if (activeExam.skipped[noKey]) {
+      statusBadge.textContent = 'Dilewati (Belum Dijawab)';
+      statusBadge.classList.add('skip');
+    } else {
+      statusBadge.textContent = 'Belum Dijawab';
+    }
+
+    topMeta.appendChild(titleSpan);
+    topMeta.appendChild(statusBadge);
+    el.singleSoalContainer.appendChild(topMeta);
+
+    const teks = document.createElement('div');
+    teks.className = 'soal-teks';
+    teks.textContent = item.pertanyaan;
+    el.singleSoalContainer.appendChild(teks);
+
+    ['A', 'B', 'C', 'D'].forEach(huruf => {
+      const lbl = document.createElement('label');
+      lbl.className = 'opsi-label' + (selectedAns === huruf ? ' selected' : '');
+
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = `soal_aktif_${item.no}`;
+      radio.value = huruf;
+      if (selectedAns === huruf) radio.checked = true;
+
+      radio.addEventListener('change', () => {
+        activeExam.jawaban[noKey] = huruf;
+        delete activeExam.skipped[noKey];
+        saveExamState();
+        renderSingleSoal();
+      });
+
+      const span = document.createElement('span');
+      span.textContent = `${huruf}. ${item.opsi[huruf]}`;
+
+      lbl.appendChild(radio);
+      lbl.appendChild(span);
+      el.singleSoalContainer.appendChild(lbl);
+    });
   }
 
   function renderExamView() {
     if (!activeExam) return;
+    if (!activeExam.skipped) activeExam.skipped = {};
+    if (!activeExam.visited) activeExam.visited = { 0: true };
+    if (typeof activeExam.currentIndex !== 'number') activeExam.currentIndex = 0;
+    if (typeof activeExam.violations !== 'number') activeExam.violations = 0;
+
     el.loginView.classList.add('hidden');
     el.resultView.classList.add('hidden');
     el.examView.classList.remove('hidden');
@@ -516,44 +851,7 @@
     el.examMapelTitle.textContent = activeExam.jadwal.mapel;
     el.examStudentMeta.textContent = `Peserta: ${activeExam.siswa.nama} (${activeExam.siswa.nisn}) • Kelas: ${activeExam.siswa.kelas}`;
 
-    el.soalContainer.innerHTML = '';
-    activeExam.soal.forEach((item, idx) => {
-      const card = document.createElement('div');
-      card.className = 'soal-item';
-
-      const teks = document.createElement('div');
-      teks.className = 'soal-teks';
-      teks.textContent = `${idx + 1}. ${item.pertanyaan}`;
-      card.appendChild(teks);
-
-      ['A', 'B', 'C', 'D'].forEach(huruf => {
-        const lbl = document.createElement('label');
-        lbl.className = 'opsi-label';
-
-        const radio = document.createElement('input');
-        radio.type = 'radio';
-        radio.name = `soal_${item.no}`;
-        radio.value = huruf;
-        if (activeExam.jawaban[String(item.no)] === huruf) radio.checked = true;
-
-        radio.addEventListener('change', () => {
-          activeExam.jawaban[String(item.no)] = huruf;
-          sessionStorage.setItem(EXAM_STATE_KEY, JSON.stringify(activeExam));
-          updateProgress();
-        });
-
-        const span = document.createElement('span');
-        span.textContent = `${huruf}. ${item.opsi[huruf]}`;
-
-        lbl.appendChild(radio);
-        lbl.appendChild(span);
-        card.appendChild(lbl);
-      });
-
-      el.soalContainer.appendChild(card);
-    });
-
-    updateProgress();
+    renderSingleSoal();
     startTimer();
   }
 
@@ -568,24 +866,69 @@
 
       if (sisaDetik <= 0) {
         clearInterval(timerInterval);
-        kirimJawaban(true);
+        kirimJawaban(true, 'Waktu ujian telah habis.');
       }
     }, 1000);
   }
 
-  async function kirimJawaban(otomatis = false) {
-    if (!activeExam) return;
+  // DETEKSI PINDAH TAB / BUKA APLIKASI LAIN (MAKSIMAL 5 KALI)
+  function catatPelanggaran(alasan) {
+    if (!activeExam || isSubmitting) return;
+    if (!el.examView || el.examView.classList.contains('hidden')) return;
+
+    const now = Date.now();
+    if (now - lastViolationTime < 1500) return;
+    lastViolationTime = now;
+
+    activeExam.violations = (activeExam.violations || 0) + 1;
+    saveExamState();
+    updateCountersAndNav();
+
+    if (activeExam.violations >= MAX_VIOLATIONS) {
+      el.violationModal.classList.add('hidden');
+      alert(`Batas maksimal ${MAX_VIOLATIONS} kali pelanggaran tercapai (${alasan}). Ujian otomatis dikumpulkan sekarang.`);
+      kirimJawaban(true, `Melebihi batas ${MAX_VIOLATIONS} kali pelanggaran pindah tab/aplikasi.`);
+    } else {
+      const sisa = MAX_VIOLATIONS - activeExam.violations;
+      el.violationModalText.innerHTML = `
+        Terdeteksi keluar dari halaman ujian (<strong>${alasan}</strong>).<br/><br/>
+        Jumlah pelanggaran Anda saat ini: <strong>${activeExam.violations} dari ${MAX_VIOLATIONS}</strong>.<br/>
+        Sisa toleransi: <strong>${sisa} kali lagi</strong>. Jika mencapai ${MAX_VIOLATIONS} kali, ujian akan otomatis dikumpulkan!
+      `;
+      el.violationModal.classList.remove('hidden');
+    }
+  }
+
+  function tutupModalPelanggaran() {
+    el.violationModal.classList.add('hidden');
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      catatPelanggaran('pindah tab atau meminimalkan browser');
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    catatPelanggaran('berpindah ke jendela atau aplikasi lain');
+  });
+
+  async function kirimJawaban(otomatis = false, alasanOtomatis = '') {
+    if (!activeExam || isSubmitting) return;
     const jumlahTerjawab = Object.keys(activeExam.jawaban).length;
     const totalSoal = activeExam.soal.length;
 
     if (!otomatis && jumlahTerjawab < totalSoal) {
-      const yakin = confirm(`Baru ${jumlahTerjawab} dari ${totalSoal} soal yang dijawab. Yakin ingin mengirim jawaban?`);
+      const yakin = confirm(`Baru ${jumlahTerjawab} dari ${totalSoal} soal yang dijawab (${totalSoal - jumlahTerjawab} belum dijawab). Yakin ingin mengirim jawaban?`);
       if (!yakin) return;
     }
 
+    isSubmitting = true;
     el.btnKirim.disabled = true;
     el.btnKirim.textContent = 'Mengirim & Memverifikasi...';
     hideAlert(el.examAlert);
+
+    const violTotal = activeExam.violations || 0;
 
     try {
       const data = await postJawabanAman({
@@ -603,6 +946,7 @@
       activeExam = null;
 
       el.examView.classList.add('hidden');
+      el.violationModal.classList.add('hidden');
       el.resultView.classList.remove('hidden');
       const h = data.hasil;
       el.resultSummary.innerHTML = `
@@ -610,12 +954,15 @@
         <strong>Kelas:</strong> ${h.kelas}<br/>
         <strong>Mata Pelajaran:</strong> ${h.mapel}<br/>
         <strong>Benar / Salah:</strong> ${h.benar} benar, ${h.salah} salah (dari ${h.totalSoal} soal)<br/>
+        <strong>Catatan Pelanggaran:</strong> ${violTotal} / ${MAX_VIOLATIONS} kali<br/>
+        ${alasanOtomatis ? `<strong>Keterangan Selesai:</strong> ${alasanOtomatis}<br/>` : ''}
         <strong>Nilai Akhir:</strong> <span style="font-size:20px; font-weight:800; color:#14532d;">${h.nilai}</span><br/>
         <strong>Waktu Tersimpan:</strong> ${h.waktuSelesai}
       `;
     } catch (err) {
       showAlert(el.examAlert, 'Gagal mengirim jawaban: ' + err.message);
     } finally {
+      isSubmitting = false;
       el.btnKirim.disabled = false;
       el.btnKirim.textContent = 'Kirim Jawaban Ujian';
     }
@@ -629,6 +976,32 @@
   el.inputToken.addEventListener('input', saveDraft);
   el.btnMulai.addEventListener('click', mulaiUjian);
   el.btnReload.addEventListener('click', loadInitialData);
+
+  el.btnPrev.addEventListener('click', () => {
+    markCurrentVisitedOrSkipped();
+    goToSoal(activeExam.currentIndex - 1);
+  });
+
+  el.btnSkip.addEventListener('click', () => {
+    if (!activeExam) return;
+    const item = activeExam.soal[activeExam.currentIndex];
+    const noKey = String(item.no);
+    delete activeExam.jawaban[noKey];
+    activeExam.skipped[noKey] = true;
+    activeExam.visited[activeExam.currentIndex] = true;
+    if (activeExam.currentIndex < activeExam.soal.length - 1) {
+      goToSoal(activeExam.currentIndex + 1);
+    } else {
+      saveExamState();
+      renderSingleSoal();
+    }
+  });
+
+  el.btnNext.addEventListener('click', () => {
+    markCurrentVisitedOrSkipped();
+    goToSoal(activeExam.currentIndex + 1);
+  });
+
   el.btnKirim.addEventListener('click', () => kirimJawaban(false));
   el.btnKembaliAwal.addEventListener('click', () => {
     sessionStorage.removeItem(DRAFT_KEY);
