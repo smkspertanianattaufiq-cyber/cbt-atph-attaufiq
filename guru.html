@@ -11,28 +11,42 @@
     header { background: var(--primary); color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     header h1 { margin: 0; font-size: 18px; }
     header p { margin: 4px 0 0; font-size: 13px; opacity: 0.9; }
-    main { max-width: 1120px; margin: 24px auto; padding: 0 16px; display: grid; gap: 20px; }
+    main { max-width: 1160px; margin: 24px auto; padding: 0 16px; display: grid; gap: 20px; }
     .card { background: var(--card); border-radius: 12px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
     .login-box { max-width: 420px; margin: 48px auto; }
     h2 { margin-top: 0; font-size: 16px; color: var(--primary); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border: 1px solid var(--border); padding: 8px 9px; text-align: left; }
     th { background: #ecfdf5; font-weight: 700; }
-    input[type="text"], input[type="password"] { padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-weight: 700; }
+    input[type="text"], input[type="password"], input[type="number"] { padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-weight: 700; }
     input.tok-input { text-transform: uppercase; width: 95px; }
     select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; }
     button { background: var(--primary); color: #fff; border: none; padding: 7px 13px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 12.5px; }
     button:hover { opacity: 0.92; }
     .btn-del { background: #b91c1c; }
     .btn-out { background: #374151; }
+    .btn-sec { background: #0369a1; }
     .hidden { display: none !important; }
+
+    /* Tambahan style Rekap per Kelas & Remedial */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; background: #f8fafc; padding: 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 14px; }
+    .filter-group { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: #374151; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-box { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #f9fafb; cursor: pointer; transition: 0.15s; }
+    .stat-box:hover { border-color: var(--primary); background: #f0fdf4; }
+    .stat-box.active-card { border: 2px solid var(--primary); background: #ecfdf5; }
+    .stat-title { font-weight: 700; font-size: 14px; color: var(--primary); margin-bottom: 6px; }
+    .stat-meta { font-size: 12px; color: #4b5563; line-height: 1.6; }
+    .badge-tuntas { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #dcfce7; color: #166534; }
+    .badge-remedial { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #fee2e2; color: #991b1b; }
+    tr.row-remedial { background-color: #fef2f2; }
   </style>
 </head>
 <body>
 <header>
   <div>
     <h1>PORTAL GURU & PENGAWAS CBT ATPH — SMK PERTANIAN AT-TAUFIQ</h1>
-    <p>Kontrol Token, Target Kelas, Acak Soal, Rekap Nilai, & Daftar NISN Siswa</p>
+    <p>Kontrol Token, Target Kelas, Acak Soal, Rekap Nilai per Kelas & Remedial, serta Daftar NISN Siswa</p>
   </div>
   <button id="btnLogout" class="btn-out hidden" type="button" onclick="logoutGuru()">Keluar Pengawas</button>
 </header>
@@ -42,7 +56,7 @@
     <h2>Login Pengawas / Guru</h2>
     <p style="font-size:13px; color:#4b5563;">Masukkan PIN Pengawas untuk mengelola token ujian dan melihat rekap nilai.</p>
     <div style="margin-bottom:14px;">
-      <input type="password" id="inputPin" placeholder="Masukkan PIN (Default: 123456)" style="width:100%;" />
+      <input type="password" id="inputPin" placeholder="Masukkan PIN (Default: 123456)" style="width:100%;" onkeydown="if(event.key==='Enter') loginGuru()" />
     </div>
     <button type="button" id="btnLoginPin" style="width:100%; padding:10px;" onclick="loginGuru()">Masuk Portal Pengawas</button>
     <div id="pinError" style="color:#b91c1c; font-size:13px; font-weight:600; margin-top:10px;"></div>
@@ -76,30 +90,73 @@
     </section>
 
     <section class="card">
-      <h2>2. Rekap Nilai Ujian Masuk</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <h2 style="margin:0;">2. Rekap Nilai per Kelas & Penentuan Remedial</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-sec" onclick="sinkronSheetRekap()">Simpan ke Sheet Rekap_Kelas</button>
+          <button type="button" class="btn-out" onclick="exportRekapCsv()">Unduh CSV (Sesuai Filter)</button>
+        </div>
+      </div>
+
+      <!-- Ringkasan Statistik per Kelas -->
+      <div id="summaryKelasArea" class="summary-grid"></div>
+
+      <!-- Filter Kelas, Mapel, KKM, & Status Remedial -->
+      <div class="filter-bar">
+        <div class="filter-group">
+          <label for="filterKelas">Filter Kelas</label>
+          <select id="filterKelas" onchange="renderTabelHasil()">
+            <option value="SEMUA">SEMUA KELAS</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterMapel">Filter Mata Pelajaran</label>
+          <select id="filterMapel" onchange="renderTabelHasil()">
+            <option value="SEMUA">SEMUA MAPEL</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterStatus">Status Ketuntasan</label>
+          <select id="filterStatus" onchange="renderTabelHasil()">
+            <option value="SEMUA">Semua (Tuntas & Remedial)</option>
+            <option value="REMEDIAL">Hanya Remedial (&lt; KKM)</option>
+            <option value="TUNTAS">Hanya Tuntas (&ge; KKM)</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="inputKkm">Batas KKM</label>
+          <input type="number" id="inputKkm" value="75" min="1" max="100" style="width:78px;" onchange="onUbahKkm()" />
+        </div>
+        <div class="filter-group" style="margin-left:auto; text-align:right;">
+          <span id="infoFilterCount" style="font-size:12.5px; color:#14532d;">Menampilkan 0 data</span>
+        </div>
+      </div>
+
       <div style="overflow-x:auto;">
         <table>
           <thead>
             <tr>
-              <th>Waktu Selesai</th>
+              <th>No</th>
+              <th>Kelas</th>
               <th>NISN</th>
               <th>Nama Siswa</th>
-              <th>Kelas</th>
               <th>Mata Pelajaran</th>
               <th>Benar / Salah</th>
               <th>Nilai</th>
+              <th>Status</th>
+              <th>Waktu Selesai</th>
               <th>Aksi</th>
             </tr>
           </thead>
           <tbody id="tbodyHasil">
-            <tr><td colspan="8">Memuat hasil ujian...</td></tr>
+            <tr><td colspan="10">Memuat hasil ujian...</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
     <section class="card">
-      <h2>3. Daftar NISN Siswa ATPH (16 Siswa)</h2>
+      <h2>3. Daftar NISN Siswa ATPH</h2>
       <div style="overflow-x:auto;">
         <table>
           <thead>
@@ -123,6 +180,10 @@
 <script>
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxaKpTbAiT8ReFHbBf1JFKplvHUFy2yP2kT8ECoZeKTjx89qD-YzmVM1UES3p1_1dXv/exec';
   const PIN_SESSION_KEY = 'cbt_guru_pin_v5';
+
+  let ALL_HASIL = [];
+  let ALL_SISWA = [];
+  let CURRENT_FILTERED_HASIL = [];
 
   function callGasJsonp(paramsObj) {
     return new Promise((resolve, reject) => {
@@ -198,11 +259,17 @@
 
   async function muatSemua() {
     try {
+      const kkmVal = Number(document.getElementById('inputKkm').value) || 75;
       const [dataInit, dataRekap] = await Promise.all([
         callGasJsonp({ action: 'init' }),
-        callGasJsonp({ action: 'rekap' })
+        callGasJsonp({ action: 'rekap', kkm: kkmVal })
       ]);
 
+      if (dataRekap && dataRekap.kkm) {
+        document.getElementById('inputKkm').value = dataRekap.kkm;
+      }
+
+      // 1. Render Jadwal
       const tbJ = document.getElementById('tbodyJadwal');
       tbJ.innerHTML = '';
       (dataInit.jadwal || []).forEach(j => {
@@ -237,31 +304,17 @@
         tbJ.appendChild(tr);
       });
 
-      const tbH = document.getElementById('tbodyHasil');
-      tbH.innerHTML = '';
-      const hasil = dataRekap.hasil || [];
-      if (hasil.length === 0) {
-        tbH.innerHTML = '<tr><td colspan="8">Belum ada siswa yang mengumpulkan ujian.</td></tr>';
-      } else {
-        hasil.forEach(h => {
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td>${h.waktu}</td>
-            <td><code>${h.nisn}</code></td>
-            <td><strong>${h.nama}</strong></td>
-            <td>${h.kelas}</td>
-            <td>${h.mapel}</td>
-            <td>${h.benar} / ${h.salah}</td>
-            <td><strong>${h.nilai}</strong></td>
-            <td><button type="button" class="btn-del" onclick="hapusHasil(${h.rowIndex})">Hapus</button></td>
-          `;
-          tbH.appendChild(tr);
-        });
-      }
+      // 2. Simpan data hasil & isi opsi filter Kelas + Mapel
+      ALL_HASIL = dataRekap.hasil || [];
+      ALL_SISWA = dataInit.siswa || [];
+      isiDropdownFilter(ALL_HASIL, ALL_SISWA, dataInit.jadwal || []);
+      renderRingkasanKelas();
+      renderTabelHasil();
 
+      // 3. Render Daftar Siswa
       const tbS = document.getElementById('tbodySiswa');
       tbS.innerHTML = '';
-      (dataInit.siswa || []).forEach((s, idx) => {
+      ALL_SISWA.forEach((s, idx) => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${idx + 1}</td>
@@ -275,6 +328,199 @@
     } catch (err) {
       alert('Gagal memuat data portal guru: ' + err.message);
     }
+  }
+
+  function isiDropdownFilter(hasilList, siswaList, jadwalList) {
+    const selKelas = document.getElementById('filterKelas');
+    const selMapel = document.getElementById('filterMapel');
+    const prevKelas = selKelas.value;
+    const prevMapel = selMapel.value;
+
+    const kelasSet = new Set();
+    siswaList.forEach(s => { if (s.kelas) kelasSet.add(s.kelas.trim()); });
+    hasilList.forEach(h => { if (h.kelas) kelasSet.add(h.kelas.trim()); });
+
+    selKelas.innerHTML = '<option value="SEMUA">SEMUA KELAS</option>';
+    Array.from(kelasSet).sort().forEach(kls => {
+      const opt = document.createElement('option');
+      opt.value = kls;
+      opt.textContent = kls;
+      selKelas.appendChild(opt);
+    });
+    if (Array.from(kelasSet).includes(prevKelas)) selKelas.value = prevKelas;
+
+    const mapelSet = new Set();
+    jadwalList.forEach(j => { if (j.mapel) mapelSet.add(j.mapel.trim()); });
+    hasilList.forEach(h => { if (h.mapel) mapelSet.add(h.mapel.trim()); });
+
+    selMapel.innerHTML = '<option value="SEMUA">SEMUA MAPEL</option>';
+    Array.from(mapelSet).sort().forEach(mpl => {
+      const opt = document.createElement('option');
+      opt.value = mpl;
+      opt.textContent = mpl;
+      selMapel.appendChild(opt);
+    });
+    if (Array.from(mapelSet).includes(prevMapel)) selMapel.value = prevMapel;
+  }
+
+  function onUbahKkm() {
+    renderRingkasanKelas();
+    renderTabelHasil();
+  }
+
+  function pilihKelasDariKartu(kelas) {
+    const selKelas = document.getElementById('filterKelas');
+    selKelas.value = (selKelas.value === kelas) ? 'SEMUA' : kelas;
+    renderRingkasanKelas();
+    renderTabelHasil();
+  }
+
+  function renderRingkasanKelas() {
+    const area = document.getElementById('summaryKelasArea');
+    const kkm = Number(document.getElementById('inputKkm').value) || 75;
+    const filterMapel = document.getElementById('filterMapel').value;
+    const activeKelas = document.getElementById('filterKelas').value;
+
+    const mapKelas = {};
+    ALL_HASIL.forEach(h => {
+      if (filterMapel !== 'SEMUA' && h.mapel !== filterMapel) return;
+      const kls = h.kelas || 'Tanpa Kelas';
+      if (!mapKelas[kls]) {
+        mapKelas[kls] = { total: 0, tuntas: 0, remedial: 0, sumNilai: 0 };
+      }
+      mapKelas[kls].total++;
+      mapKelas[kls].sumNilai += Number(h.nilai || 0);
+      if (Number(h.nilai || 0) < kkm) {
+        mapKelas[kls].remedial++;
+      } else {
+        mapKelas[kls].tuntas++;
+      }
+    });
+
+    const keys = Object.keys(mapKelas).sort();
+    if (keys.length === 0) {
+      area.innerHTML = '';
+      return;
+    }
+
+    area.innerHTML = keys.map(kls => {
+      const st = mapKelas[kls];
+      const avg = st.total > 0 ? (st.sumNilai / st.total).toFixed(1) : '0';
+      const isAct = activeKelas === kls ? 'active-card' : '';
+      return `
+        <div class="stat-box ${isAct}" onclick="pilihKelasDariKartu('${kls.replace(/'/g, "\\'")}')" title="Klik untuk filter kelas ${kls}">
+          <div class="stat-title">${kls} (${st.total} Ujian)</div>
+          <div class="stat-meta">
+            Tuntas (&ge;${kkm}): <strong style="color:#166534;">${st.tuntas}</strong> &nbsp;|&nbsp;
+            Remedial (&lt;${kkm}): <strong style="color:#991b1b;">${st.remedial}</strong><br/>
+            Rata-rata Nilai: <strong>${avg}</strong>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderTabelHasil() {
+    const tbH = document.getElementById('tbodyHasil');
+    const filterKelas = document.getElementById('filterKelas').value;
+    const filterMapel = document.getElementById('filterMapel').value;
+    const filterStatus = document.getElementById('filterStatus').value;
+    const kkm = Number(document.getElementById('inputKkm').value) || 75;
+
+    renderRingkasanKelas();
+
+    const filtered = ALL_HASIL.filter(h => {
+      const isRem = Number(h.nilai || 0) < kkm;
+      if (filterKelas !== 'SEMUA' && h.kelas !== filterKelas) return false;
+      if (filterMapel !== 'SEMUA' && h.mapel !== filterMapel) return false;
+      if (filterStatus === 'REMEDIAL' && !isRem) return false;
+      if (filterStatus === 'TUNTAS' && isRem) return false;
+      return true;
+    });
+
+    // Urutkan per Kelas -> Mata Pelajaran -> Nama Siswa
+    filtered.sort((a, b) => {
+      return (a.kelas || '').localeCompare(b.kelas || '', 'id') ||
+             (a.mapel || '').localeCompare(b.mapel || '', 'id') ||
+             (a.nama || '').localeCompare(b.nama || '', 'id');
+    });
+
+    CURRENT_FILTERED_HASIL = filtered;
+
+    const totalRem = filtered.filter(x => Number(x.nilai || 0) < kkm).length;
+    document.getElementById('infoFilterCount').textContent =
+      `Menampilkan ${filtered.length} data (${totalRem} Remedial, ${filtered.length - totalRem} Tuntas)`;
+
+    tbH.innerHTML = '';
+    if (filtered.length === 0) {
+      tbH.innerHTML = '<tr><td colspan="10">Tidak ada data nilai yang sesuai dengan filter.</td></tr>';
+      return;
+    }
+
+    filtered.forEach((h, idx) => {
+      const nilaiNum = Number(h.nilai || 0);
+      const isRem = nilaiNum < kkm;
+      const tr = document.createElement('tr');
+      if (isRem) tr.classList.add('row-remedial');
+
+      tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td><strong>${h.kelas}</strong></td>
+        <td><code>${h.nisn}</code></td>
+        <td><strong>${h.nama}</strong></td>
+        <td>${h.mapel}</td>
+        <td>${h.benar} / ${h.salah}</td>
+        <td><strong style="font-size:14px; color:${isRem ? '#991b1b' : '#166534'};">${nilaiNum}</strong></td>
+        <td>${isRem ? '<span class="badge-remedial">REMEDIAL</span>' : '<span class="badge-tuntas">TUNTAS</span>'}</td>
+        <td><small>${h.waktu}</small></td>
+        <td><button type="button" class="btn-del" onclick="hapusHasil(${h.rowIndex})">Hapus</button></td>
+      `;
+      tbH.appendChild(tr);
+    });
+  }
+
+  async function sinkronSheetRekap() {
+    const kkm = Number(document.getElementById('inputKkm').value) || 75;
+    try {
+      const res = await callGasJsonp({ action: 'syncRekap', kkm });
+      alert(res.message || 'Sheet Rekap_Kelas berhasil diperbarui!');
+    } catch (err) {
+      alert('Gagal menyinkronkan sheet Rekap_Kelas: ' + err.message);
+    }
+  }
+
+  function exportRekapCsv() {
+    if (!CURRENT_FILTERED_HASIL.length) {
+      alert('Tidak ada data untuk diunduh.');
+      return;
+    }
+    const kkm = Number(document.getElementById('inputKkm').value) || 75;
+    const filterKelas = document.getElementById('filterKelas').value;
+    const header = ['No', 'Kelas', 'NISN', 'Nama Siswa', 'Mata Pelajaran', 'Benar', 'Salah', 'Nilai', 'Status (KKM ' + kkm + ')', 'Waktu Selesai'];
+    const rows = CURRENT_FILTERED_HASIL.map((h, i) => {
+      const status = Number(h.nilai || 0) < kkm ? 'REMEDIAL' : 'TUNTAS';
+      return [
+        i + 1,
+        `"${(h.kelas || '').replace(/"/g, '""')}"`,
+        `"${(h.nisn || '').replace(/"/g, '""')}"`,
+        `"${(h.nama || '').replace(/"/g, '""')}"`,
+        `"${(h.mapel || '').replace(/"/g, '""')}"`,
+        h.benar,
+        h.salah,
+        h.nilai,
+        status,
+        `"${(h.waktu || '').replace(/"/g, '""')}"`
+      ].join(',');
+    });
+
+    const csvContent = '\uFEFF' + [header.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Rekap_Nilai_${filterKelas.replace(/\s+/g, '_')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   async function simpanToken(id) {
